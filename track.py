@@ -32,6 +32,7 @@ def track_video(video_path: Path, cfg: dict, out_dir: Path, write_video: bool = 
 
     model = YOLO(cfg["model"])
     dev = device()
+    tracker = str(Path(__file__).parent / cfg.get("tracker", "bytetrack.yaml"))
     box, label, trace = sv.BoxAnnotator(), sv.LabelAnnotator(), sv.TraceAnnotator()
     zones = {n: np.array(p, np.int32) for n, p in (cfg.get("zones") or {}).items()}
 
@@ -59,7 +60,7 @@ def track_video(video_path: Path, cfg: dict, out_dir: Path, write_video: bool = 
         bad = 0
         if frame_idx % stride == 0:
             r = model.track(frame, persist=True, classes=cfg["classes"], conf=cfg["conf"],
-                            imgsz=cfg["imgsz"], device=dev, tracker="bytetrack.yaml",
+                            imgsz=cfg["imgsz"], device=dev, tracker=tracker,
                             verbose=False)[0]
             det = sv.Detections.from_ultralytics(r)
             # ByteTrack emits unconfirmed boxes with no id; tracker_id is None when none survive

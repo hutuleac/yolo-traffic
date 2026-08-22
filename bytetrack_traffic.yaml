@@ -1,0 +1,22 @@
+# ByteTrack for dense night traffic. Deltas from the ultralytics defaults, each measured on
+# 30 s of IMG_0656 (576 ids -> 354, median id life 0.43 s -> 1.68 s):
+#
+#   match_thresh  0.8 -> 0.9   the dominant lever. It is an IOU *distance* cap, so 0.9 accepts
+#                              a match above 0.1 IOU. A scooter at 30 km/h barely overlaps its
+#                              own previous box, and 0.8 was dropping it. Assignment is still
+#                              optimal-cost, so a looser cap rescues weak matches rather than
+#                              inventing wrong ones. 0.95 scores better again (318 ids, 2.18 s)
+#                              — the conservative 0.9 is here because a dense pack of adjacent
+#                              scooters is exactly where a loose cap could swap two vehicles,
+#                              and no cheap metric distinguishes that from a good match.
+#   track_buffer  30 -> 90     3 s of tolerance instead of 1 s, for a vehicle behind a bus.
+#
+# new_track_thresh stays at 0.25 on purpose: with conf: 0.10 in config.yaml the weak detections
+# reach the tracker and extend existing tracks, but cannot spawn new ones from glare.
+tracker_type: bytetrack
+track_high_thresh: 0.25
+track_low_thresh: 0.1
+new_track_thresh: 0.25
+track_buffer: 90
+match_thresh: 0.9
+fuse_score: True

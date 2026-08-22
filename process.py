@@ -1,6 +1,6 @@
 """Intersection traffic analytics — CLI.
 
-    process.py <video-or-folder> [--draw-lines] [--analyze-only] [--frame-at N]
+    process.py <video-or-folder> [--draw-lines] [--track-only] [--analyze-only] [--frame-at N]
 """
 import argparse
 from pathlib import Path
@@ -137,6 +137,8 @@ def main():
                     help="click the counting lines (2 pts each) and the stop box")
     ap.add_argument("--no-video", action="store_true",
                     help="skip annotated.mp4 — it is ~53 MB per 2 min of footage")
+    ap.add_argument("--track-only", action="store_true",
+                    help="track to the parquet and stop — no lines needed, for fleet.py/render.py")
     ap.add_argument("--analyze-only", action="store_true",
                     help="skip tracking, re-read the existing parquet — the fast tuning loop")
     ap.add_argument("--frame-at", type=float, default=45.0,
@@ -153,20 +155,25 @@ def main():
         draw_zones(videos[0], args.frame_at)
         return
 
-    import analyze
     cfg = load_config()
-    if not cfg.get("zones"):
-        raise SystemExit("no lines in config.yaml — run --draw-lines first")
+    if not args.track_only and not cfg.get("zones"):
+        raise SystemExit("no lines in config.yaml — run --draw-lines first, "
+                         "or --track-only for the zone-free metrics (fleet.py, render.py)")
 
     for v in videos:
         print(f"== {v.name}")
         out = output_dir(v)
+        if args.track_only:
+            import track
+            track.track_video(v, cfg, out, write_video=not args.no_video)
+            continue
         render_zones_check(v, cfg["zones"], at_seconds=args.frame_at)
         if not args.analyze_only:
             import track
             track.track_video(v, cfg, out, write_video=not args.no_video)
         elif not (out / "tracks.parquet").exists():
             raise SystemExit(f"{out / 'tracks.parquet'} not found — run without --analyze-only")
+        import analyze
         analyze.analyze_video(out, cfg)
 
 

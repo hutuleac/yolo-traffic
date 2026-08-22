@@ -1,5 +1,27 @@
 # Traffic analytics from intersection footage
 
+## Outcome (2026-08-22) — read this first
+
+The footage arrived and **failed Step 0**. All four clips are handheld phone pans: 852–9322 px of
+peak camera drift, no window longer than 2.5 s under 10 px, and 1080×1920 rather than the assumed
+4K. Everything below that depends on a fixed frame — directional counts, queue wait, signal cycle
+— is built but unusable on this footage and needs a re-shoot from a clamp or tripod. The signal
+cycle additionally needs ~6 min of footage against `cycle_lag_range: [30, 180]`; the longest clip
+is 224 s.
+
+What was built instead, and works on a panning clip:
+
+- `step0.py` — the gate, now an actual script. **Not `cv2.phaseCorrelate`** as specced below:
+  on dense night traffic it locks onto nothing (response ~0.00) and returns noise. ORB + RANSAC
+  affine on the static background instead.
+- `fleet.py` — zone-free metrics. Modal split as a share of vehicle-seconds (immune to track
+  fragmentation) plus the by-track cross-check, reported per 10 s segment so framing effects are
+  visible rather than averaged away. Result: car 51–56%, motorcycle 33–36% across three clips.
+- `render.py` — annotated video re-rendered from the parquet, no second detection pass.
+- `process.py --track-only` — the CLI path that does not require lines.
+
+The plan below is kept as written for the reasoning, not as current instructions.
+
 ## Context
 
 The YOLO café repo (`~/Projects/YOLO`, 976 LOC) does person detection + ByteTrack → parquet →
@@ -30,7 +52,8 @@ counting, not re-identification.
 
 Two checks on the real video, before writing a line of analysis:
 
-1. **Frame drift.** `cv2.phaseCorrelate` between grayscale frame 0 and the last frame. If the
+1. **Frame drift.** (Superseded — see Outcome. phaseCorrelate does not work here.)
+   `cv2.phaseCorrelate` between grayscale frame 0 and the last frame. If the
    shift is more than a few px, the camera was handheld and a fixed counting line is meaningless
    — stop and report, don't plan around it. Every deliverable below assumes a locked-off frame.
 2. **Resolution + fps.** If the source is also ~665px wide, dense night scooters are not

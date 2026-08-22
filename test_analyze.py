@@ -64,3 +64,44 @@ def test_durations_come_from_video_time_not_row_counts():
     a = analyze.queue_waits(dense, box, max_travel=1.0)[1]
     b = analyze.queue_waits(sparse, box, max_travel=1.0)[1]
     assert a == pytest.approx(b, abs=0.5)
+
+
+def test_stable_window_ignores_a_slow_pan():
+    """A frame that holds still for 5 s then pans away must report the 5 s, not the whole clip."""
+    import numpy as np
+
+    import step0
+    prof = [(t, np.array([0.0, 0.0])) for t in np.arange(0, 5.5, 0.5)]
+    prof += [(5.0 + t, np.array([40.0 * t, 0.0])) for t in np.arange(0.5, 5.5, 0.5)]
+    assert step0.longest_stable(prof) == pytest.approx(5.0, abs=0.5)
+
+
+def test_occupancy_share_is_not_moved_by_a_fragmented_track():
+    """Splitting one long track into three must not change the occupancy split."""
+    import fleet
+    whole = pd.concat([track(1, [(10, 10)] * 30, cls=2), track(2, [(50, 50)] * 10, cls=3)])
+    split = whole.copy()
+    split.loc[split.track_id == 1, "track_id"] = [1] * 10 + [8] * 10 + [9] * 10
+    assert fleet.frame_shares(whole).mean().equals(fleet.frame_shares(split).mean())
+    # both classes present for 10 frames, then the car alone for 20: (10*.5 + 20*1)/30
+    assert fleet.frame_shares(whole).mean()[2] == pytest.approx(0.833, abs=0.01)
+
+
+def test_short_track_filter_never_touches_the_occupancy_share():
+    """min_track_seconds is by-track noise rejection; it must not delete frame evidence."""
+    import fleet
+    df = pd.concat([track(1, [(10, 10)] * 30, cls=2), track(2, [(50, 50)] * 2, cls=3)])
+    assert fleet.track_share(df, 0.5).index.tolist() == [2]        # the 0.2 s track is dropped
+    assert 3 in fleet.frame_shares(df).mean().index                # but still counted here
+
+
+def test_id_inflation_spots_a_handed_off_track():
+    """One vehicle that loses its id and picks up a new one must read as a re-issue."""
+    import fleet
+    a = track(1, [(100, 100 - 4 * i) for i in range(10)], dt=0.1)
+    b = track(2, [(100, 60 - 4 * i) for i in range(10)], t0=1.05, dt=0.1)  # same spot, 0.05 s later
+    ids, stitched, ratio = fleet.id_inflation(pd.concat([a, b]))
+    assert (ids, stitched) == (2, 1)
+    # a vehicle appearing far away is a different vehicle, not a re-issue
+    far = track(3, [(900, 900)] * 10, t0=1.05, dt=0.1)
+    assert fleet.id_inflation(pd.concat([a, far]))[1] == 2

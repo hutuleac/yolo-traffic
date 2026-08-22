@@ -1,6 +1,10 @@
 model: yolo11s.pt
 imgsz: 1280
-conf: 0.25             # lower than the café's 0.30 — night, glare, small scooters
+conf: 0.10             # NOT 0.25. This is the gate before ByteTrack, and its second-stage
+                       # low-score association is the whole point of the tracker: a partly
+                       # occluded scooter dips to ~0.15 for a few frames and must still reach
+                       # it. new_track_thresh (0.25) is what stops glare becoming a track.
+tracker: bytetrack_traffic.yaml
 classes: [1, 2, 3, 5, 7]   # bicycle, car, motorcycle, bus, truck. NEVER 0: YOLO fires on the
                            # rider *and* the bike, so person would double-count every scooter.
 stride: 1              # NOT 3. A scooter moves ~its own length between frames at stride 3 and
