@@ -60,6 +60,13 @@ The overlay carries its own caveats and they stay on screen: the cumulative tall
 support — "544 vehicles in 51 seconds" is defensible because it is what the tracker saw;
 "544 vehicles passed" would not be.
 
+## Chart layout
+
+The note under a chart follows the last bar (`y + 40`), it is not parked at a fixed height —
+the first cut pinned it near the bottom safe line and row 4 of a four-row chart ran straight
+through it. Bars start at y=560 with a 175 px step, which leaves a four-row chart plus two
+note lines finishing around y=1350, clear of the reserved zone.
+
 ## Posting
 
 - **Add audio in the YouTube editor.** These files are silent; silent Shorts get suppressed.
@@ -67,3 +74,4 @@ support — "544 vehicles in 51 seconds" is defensible because it is what the tr
 - One episode per day, same slot. The end card names tomorrow's episode.
 - Answer comments in the first two hours; comment velocity is the early signal you control.
 - The same file posts unmodified to Reels and TikTok.
+- Titles and descriptions for all four episodes: `docs/shorts-posts.md`.
