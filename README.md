@@ -16,10 +16,10 @@ Four handheld clips, about 6 minutes of footage.
 
 | Clip | Length | Cars | Scooters | Trucks | Buses |
 |---|---:|---:|---:|---:|---:|
-| IMG_0649 | 224 s | 52.7% | 36.2% | 7.4% | 3.5% |
-| IMG_0655 | 53 s | 49.8% | 38.3% | 6.7% | 4.6% |
-| IMG_0656 | 38 s | 52.6% | 36.4% | 10.6% | 0.4% |
-| IMG_0650 ¹ | 51 s | 70.7% | 21.2% | 3.6% | 4.4% |
+| IMG_0649 | 224 s | 54.0% | 35.1% | 7.1% | 3.5% |
+| IMG_0655 | 53 s | 51.3% | 37.0% | 6.7% | 4.4% |
+| IMG_0656 | 38 s | 53.7% | 36.1% | 9.9% | 0.3% |
+| IMG_0650 ¹ | 51 s | 72.2% | 20.9% | 2.7% | 4.1% |
 
 Figures are the **average share per frame**: what the class mix in a typical frame looks like.
 Bicycles make up the remainder (under 1%).
@@ -27,10 +27,10 @@ Bicycles make up the remainder (under 1%).
 ¹ This clip pans away from the stop line, so it describes the camera more than the traffic.
 
 <p align="center">
-  <img src="docs/media/shares.gif" width="400" alt="Animated bar chart of scooter share per clip: 38, 36, 36 and 21 percent">
+  <img src="docs/media/shares.gif" width="400" alt="Animated bar chart of scooter share per clip: 37, 36, 35 and 21 percent">
 </p>
 
-Three things I learned building it:
+Four things I learned building it:
 
 1. **Check the camera before anything else.** All four clips fail my drift gate (852–9322 px of
    wander against a 10 px limit). Counting lines on this footage would have produced
@@ -40,6 +40,8 @@ Three things I learned building it:
    to 1851.
 3. **A share survives what a count does not.** A lost and re-issued id inflates a count. It
    does not move a per-frame share.
+4. **One vehicle was often two boxes.** Merging overlaps across classes took the four clips
+   from 3370 ids to 2659. See [`eval/results.md`](eval/results.md) for what it cost.
 
 ## What you get
 
@@ -116,10 +118,10 @@ fonts. Treat it as an example. The playbook is in [`docs/shorts.md`](docs/shorts
 ## Read the numbers honestly
 
 - **Counts are an upper bound.** ByteTrack fragments occluded vehicles and a pan re-admits ones
-  that already left. Median id life is under 2 s here. Short re-issues alone inflate the
-  count by at least 1.10–1.15x.
-- **The two splits answer different questions.** On IMG_0649, scooters are 36% of a typical
-  frame but 45% of the vehicles seen. Cars sitting longer in the jam can cause that gap, and so
+  that already left. Median id life is 2–3 s here. Short re-issues alone inflate the
+  count by at least 1.04–1.09x.
+- **The two splits answer different questions.** On IMG_0649, scooters are 35% of a typical
+  frame but 43% of the vehicles seen. Cars sitting longer in the jam can cause that gap, and so
   can scooters losing their ids more often. I have not separated the two.
 - **Far-field vehicles are under-detected.** Shares lean toward the near half of the frame.
 - **Riders are not counted as people.** Only the bike is detected, otherwise every scooter
@@ -137,6 +139,6 @@ Each non-default value has its reason written next to it.
 uv run pytest
 ```
 
-16 tests, each pinning something that was wrong or nearly wrong: a crossing past the end of a
+18 tests, each pinning something that was wrong or nearly wrong: a crossing past the end of a
 line, jitter on the stop bar, a queued vehicle that drives off, a drift gate that could not
 measure, and more.

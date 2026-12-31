@@ -18,7 +18,7 @@ ultralytics (YOLO11 + ByteTrack) · supervision · opencv · pandas + pyarrow ·
 ## Commands
 
 ```bash
-uv run pytest                                       # 16 tests
+uv run pytest                                       # 18 tests
 uv run python step0.py Input-videos/*.MOV           # Step 0 gate: resolution + camera drift
 uv run python fleet.py output/<video-stem>          # zone-free: modal split + density, works on a panning clip
 uv run python render.py output/<video-stem>         # annotated.mp4 from the parquet, no re-detect
@@ -79,9 +79,13 @@ Results in `output/<video-stem>/`. Source videos live in `Input-videos/` (gitign
   fragmentation; not the pooled vehicle-seconds share, which differs by ~4 points on IMG_0655) and by-track (share of vehicles seen). They diverge by design —
   cars dwell in a jam, scooters weave through — so a gap is dwell time, not an error.
   Always read the per-segment range next to the aggregate: on IMG_0650 the motorcycle share
-  runs 35% → 7% as the camera pans off the stop line, and the aggregate means nothing.
-  Across 0649/0655/0656 the split converges (car 50–53%, motorcycle 36–38%); 0650 is the
-  outlier at 71/21 because its camera leaves the stop line, not because its traffic differs.
+  runs 38% → 11% as the camera pans off the stop line, and the aggregate means nothing.
+  Across 0649/0655/0656 the split converges (car 51–54%, motorcycle 35–37%); 0650 is the
+  outlier at 72/21 because its camera leaves the stop line, not because its traffic differs.
+- **`agnostic_nms: true`, `iou: 0.6`.** One vehicle often arrived as two boxes. Re-tracking
+  the four clips took ids from 3370 to 2659. `eval/` holds the hand labels and the sweep;
+  figures elsewhere in this file that predate it (576→354, 3092→1851) are the earlier
+  tracker tuning.
 - **Far-field detections are missed.** At 1080 px wide, night, scooters at the stop bar get
   individual boxes while the queue further up the road registers as a handful. Every share
   here is weighted toward the near half of the frame — state it with the number.
@@ -101,8 +105,8 @@ Results in `output/<video-stem>/`. Source videos live in `Input-videos/` (gitign
   proxy) is confounded by track length — longer tracks have more frames in which to flicker.
 - **Counts are an upper bound; shares are not.** In a dense pack ByteTrack fragments occluded
   vehicles and a pan re-admits vehicles that already left frame — measured id lifetime on this
-  footage averages ~1.8 s (was 1.3 s before the tracker was tuned) against ~10 s for a
-  cleanly held vehicle, and `fleet.py`'s `id_inflation()` still finds ~1.11x more ids than
+  footage is 2–3 s (median 1.3 s before the tracker was tuned) against ~10 s for a
+  cleanly held vehicle, and `fleet.py`'s `id_inflation()` still finds 1.04–1.09x more ids than
   vehicles from single-hop re-issues alone.
   `render.py` prints the id lifetime next to its cumulative tally so the overlay carries
   its own caveat. `id_inflation()` is a diagnostic and must never correct a count —
