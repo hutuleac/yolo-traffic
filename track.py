@@ -21,6 +21,11 @@ def device():
     return "mps" if torch.backends.mps.is_available() else "cpu"
 
 
+def detector_args(cfg):
+    """What the config says about detection, as keyword arguments for model.track()."""
+    return {k: cfg[k] for k in ("classes", "conf", "iou", "agnostic_nms", "imgsz")}
+
+
 def track_video(video_path: Path, cfg: dict, out_dir: Path, write_video: bool = True) -> Path:
     cap = cv2.VideoCapture(str(video_path))
     if not cap.isOpened():
@@ -64,9 +69,8 @@ def track_video(video_path: Path, cfg: dict, out_dir: Path, write_video: bool = 
             break
         bad = 0
         if frame_idx % stride == 0:
-            r = model.track(frame, persist=True, classes=cfg["classes"], conf=cfg["conf"],
-                            imgsz=cfg["imgsz"], device=dev, tracker=tracker,
-                            verbose=False)[0]
+            r = model.track(frame, persist=True, device=dev, tracker=tracker, verbose=False,
+                            **detector_args(cfg))[0]
             det = sv.Detections.from_ultralytics(r)
             # ByteTrack emits unconfirmed boxes with no id; tracker_id is None when none survive
             if det.tracker_id is None:

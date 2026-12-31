@@ -4,6 +4,9 @@ conf: 0.10             # NOT 0.25. This is the gate before ByteTrack, and its se
                        # low-score association is the whole point of the tracker: a partly
                        # occluded scooter dips to ~0.15 for a few frames and must still reach
                        # it. new_track_thresh (0.25) is what stops glare becoming a track.
+agnostic_nms: true     # merge overlapping boxes across classes: one vehicle, one box
+iou: 0.6               # 0.7 left 38 duplicates on the eval/ frames, 0.6 leaves 17 for 2 of 63
+                       # found scooters; 0.5 leaves 9 but loses 4. See eval/results.md.
 tracker: bytetrack_traffic.yaml
 classes: [1, 2, 3, 5, 7]   # bicycle, car, motorcycle, bus, truck. NEVER 0: YOLO fires on the
                            # rider *and* the bike, so person would double-count every scooter.
