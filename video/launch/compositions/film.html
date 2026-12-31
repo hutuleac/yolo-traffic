@@ -17,8 +17,11 @@
       <div id="v1" style="position:absolute;left:120px;top:320px;width:760px;font:130px/1 'League Gothic';color:#F6F4EE;transform:skewX(-9deg);;opacity:0;">SCOOTERS WERE<br>AT THE FRONT.</div>
       <div id="v2" style="position:absolute;left:120px;top:640px;width:760px;font:700 40px/1 'Oswald';color:#C9CCD2;;opacity:0;">scooter share, first 3 seconds</div>
       <div id="v3" style="position:absolute;left:120px;top:690px;width:760px;font:230px/1 'League Gothic';color:#FFD400;transform:skewX(-9deg);;opacity:0;">55%</div>
-      <div id="v4" style="position:absolute;left:120px;top:960px;width:760px;font:700 40px/1 'Oswald';color:#C9CCD2;;opacity:0;">last 3 seconds</div>
-      <div id="v5" style="position:absolute;left:120px;top:1010px;width:760px;font:230px/1 'League Gothic';color:#FF3B30;transform:skewX(-9deg);;opacity:0;">19%</div>
+      <div id="card" style="position:absolute;left:120px;top:300px;width:620px;height:330px;background:#0C0D10E6;border-top:14px solid #FF3B30;opacity:0;"></div>
+      <div id="v4" style="position:absolute;left:150px;top:340px;width:580px;font:700 34px/1 'Oswald';color:#F6F4EE;;opacity:0;">51 s clip · last 3 seconds</div>
+      <div id="v5" style="position:absolute;left:150px;top:385px;width:580px;font:190px/1 'League Gothic';color:#FF3B30;transform:skewX(-9deg);;opacity:0;">19%</div>
+      <div id="v6" style="position:absolute;left:150px;top:580px;width:580px;font:700 32px/1 'Oswald';color:#C9CCD2;;opacity:0;">scooter share</div>
+      <div id="bg3" style="position:absolute;inset:0;background:#0C0D10;opacity:0;"></div>
       <div id="e1" style="position:absolute;left:120px;top:420px;width:760px;font:180px/1 'League Gothic';color:#F6F4EE;transform:skewX(-9deg);;opacity:0;">CHECK<br>WHEN YOU<br>LOOKED.</div>
       <div id="e2" style="position:absolute;left:120px;top:1030px;width:760px;font:700 46px/1 'Oswald';color:#F6F4EE;;opacity:0;">github.com/hutuleac/yolo-traffic</div>
       <div id="stripe" style="position:absolute;left:120px;top:1110px;width:750px;height:22px;background:#FF3B30;opacity:0;"></div>
@@ -34,14 +37,18 @@
       tl.fromTo('#h2',{"x": 0, "opacity": 1},{"opacity": 0, "x": 1100, "duration": 0.45, "ease": "power3.in", "immediateRender": false},2.12);
       tl.fromTo('#bg2',{"opacity": 0},{"opacity": 1, "duration": 0.3, "ease": "power4.out", "immediateRender": false},13.7);
       tl.fromTo('#v1',{"opacity": 0, "y": 50},{"opacity": 1, "y": 0, "duration": 0.3, "ease": "power4.out", "immediateRender": false},14.0);
-      tl.fromTo('#v2',{"opacity": 0, "y": 50},{"opacity": 1, "y": 0, "duration": 0.3, "ease": "power4.out", "immediateRender": false},14.7);
-      tl.fromTo('#v3',{"opacity": 0, "x": -500},{"opacity": 1, "x": 0, "duration": 0.3, "ease": "power4.out", "immediateRender": false},14.8);
-      tl.fromTo('#v4',{"opacity": 0, "y": 50},{"opacity": 1, "y": 0, "duration": 0.3, "ease": "power4.out", "immediateRender": false},15.8);
-      tl.fromTo('#v5',{"opacity": 0, "x": -500},{"opacity": 1, "x": 0, "duration": 0.3, "ease": "power4.out", "immediateRender": false},15.9);
-      tl.to('#v1,#v2,#v3,#v4,#v5',{opacity:0,duration:0.2},17.7);
-      tl.fromTo('#e1',{"opacity": 0, "y": 80},{"opacity": 1, "y": 0, "duration": 0.3, "ease": "power4.out", "immediateRender": false},17.9);
-      tl.fromTo('#e2',{"opacity": 0, "y": 50},{"opacity": 1, "y": 0, "duration": 0.3, "ease": "power4.out", "immediateRender": false},18.5);
-      tl.fromTo('#stripe',{"opacity": 1, "scaleX": 0, "transformOrigin": "0 50%"},{"opacity": 1, "scaleX": 1, "duration": 0.6, "ease": "power4.out", "immediateRender": false},18.4);
+      tl.fromTo('#v2',{"opacity": 0, "y": 50},{"opacity": 1, "y": 0, "duration": 0.3, "ease": "power4.out", "immediateRender": false},14.3);
+      tl.fromTo('#v3',{"opacity": 0, "x": -500},{"opacity": 1, "x": 0, "duration": 0.3, "ease": "power4.out", "immediateRender": false},14.4);
+      tl.to('#v1,#v2,#v3',{opacity:0,duration:0.2},15.6);
+      tl.to('#bg2',{opacity:0,duration:0.2},15.8);
+      tl.fromTo('#card',{"opacity": 0, "y": 30},{"opacity": 1, "y": 0, "duration": 0.3, "ease": "power4.out", "immediateRender": false},15.95);
+      tl.fromTo('#v4',{"opacity": 0, "y": 30},{"opacity": 1, "y": 0, "duration": 0.3, "ease": "power4.out", "immediateRender": false},15.95);
+      tl.fromTo('#v5',{"opacity": 0, "y": 30},{"opacity": 1, "y": 0, "duration": 0.3, "ease": "power4.out", "immediateRender": false},15.95);
+      tl.fromTo('#v6',{"opacity": 0, "y": 30},{"opacity": 1, "y": 0, "duration": 0.3, "ease": "power4.out", "immediateRender": false},15.95);
+      tl.fromTo('#bg3',{"opacity": 0},{"opacity": 1, "duration": 0.2, "ease": "power4.out", "immediateRender": false},18.7);
+      tl.fromTo('#e1',{"opacity": 0, "y": 80},{"opacity": 1, "y": 0, "duration": 0.3, "ease": "power4.out", "immediateRender": false},18.9);
+      tl.fromTo('#e2',{"opacity": 0, "y": 50},{"opacity": 1, "y": 0, "duration": 0.3, "ease": "power4.out", "immediateRender": false},19.5);
+      tl.fromTo('#stripe',{"opacity": 1, "scaleX": 0, "transformOrigin": "0 50%"},{"opacity": 1, "scaleX": 1, "duration": 0.6, "ease": "power4.out", "immediateRender": false},19.4);
       tl.fromTo('#tower',{"opacity": 0},{"opacity": 1, "duration": 0.3, "ease": "power4.out", "immediateRender": false},2.1);
       tl.fromTo('#tl1',{"opacity": 0},{"opacity": 1, "duration": 0.3, "ease": "power4.out", "immediateRender": false},2.1);
       tl.fromTo('#big',{"opacity": 0},{"opacity": 1, "duration": 0.3, "ease": "power4.out", "immediateRender": false},2.1);
@@ -49,7 +56,7 @@
       tl.fromTo('#chart',{"opacity": 0},{"opacity": 1, "duration": 0.3, "ease": "power4.out", "immediateRender": false},2.1);
       tl.fromTo('#veil',{"opacity": 0},{"opacity": 1, "duration": 0.3, "ease": "power4.out", "immediateRender": false},2.1);
       tl.to('#tower,#tl1,#big,#sub,#chart,#veil',{opacity:0,duration:0.2},13.9);
-      tl.set({}, {}, 21.0);
+      tl.set({}, {}, 22.0);
       window.__timelines = window.__timelines || {};
       window.__timelines["film"] = tl;
     })();

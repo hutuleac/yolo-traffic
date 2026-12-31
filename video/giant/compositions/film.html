@@ -7,7 +7,7 @@
       <div id="tape1" style="position:absolute;left:0;top:286px;width:1080px;height:26px;background:repeating-linear-gradient(-45deg,#FFD400 0 34px,#0C0D10 34px 68px);"></div>
       <div id="plate" style="position:absolute;left:0;top:312px;width:1080px;height:200px;background:#0C0D10;"></div>
       <div id="h1" style="position:absolute;left:120px;top:340px;width:860px;font:150px/1 'League Gothic';color:#FFD400;font-size:112px;top:352px;;opacity:0;">HOW BIG IS A TRUCK?</div>
-      <div id="h2" style="position:absolute;left:120px;top:328px;width:800px;font:700 44px/1 'Oswald';color:#F6F4EE;;opacity:0;">TRUCKS, MARKED YELLOW</div>
+      <div id="h2" style="position:absolute;left:120px;top:328px;width:800px;font:700 44px/1 'Oswald';color:#F6F4EE;;opacity:0;">MARKED AS TRUCKS BY THE MODEL</div>
       <div id="h3" style="position:absolute;left:120px;top:392px;width:800px;font:700 44px/1 'Oswald';color:#C9CCD2;;opacity:0;">their share of the boxed vehicle area</div>
       <div id="num" style="position:absolute;left:124px;bottom:690px;width:760px;font:400 300px/.9 'League Gothic';color:#FFD400;-webkit-text-stroke:6px #0C0D10;font-variant-numeric:tabular-nums;"></div>
       <div id="y" style="position:absolute;inset:0;background:#FFD400;opacity:0;"></div>
@@ -16,7 +16,7 @@
       <div id="s3" style="position:absolute;left:120px;top:690px;width:760px;font:700 46px/1 'Oswald';color:#0C0D10;;opacity:0;">of the vehicles</div>
       <div id="s4" style="position:absolute;left:120px;top:760px;width:760px;font:400px/1 'League Gothic';color:#0C0D10;;opacity:0;">34%</div>
       <div id="s5" style="position:absolute;left:120px;top:1150px;width:760px;font:700 46px/1 'Oswald';color:#0C0D10;;opacity:0;">of the boxed vehicle area</div>
-      <div id="s6" style="position:absolute;left:120px;top:1215px;width:760px;font:700 30px/1 'Oswald';color:#0C0D10;;opacity:0;">one lorry can get two boxes: overlaps counted once</div>
+      <div id="s6" style="position:absolute;left:120px;top:1215px;width:760px;font:700 30px/1 'Oswald';color:#0C0D10;;opacity:0;">average; one lorry passing close drives it</div>
       <div id="end" style="position:absolute;inset:0;background:#0C0D10;opacity:0;"></div>
       <div id="e1" style="position:absolute;left:120px;top:430px;width:760px;font:210px/1 'League Gothic';color:#FFD400;;opacity:0;">BIG ISN'T<br>MANY.</div>
       <div id="e2" style="position:absolute;left:120px;top:940px;width:760px;font:700 46px/1 'Oswald';color:#F6F4EE;;opacity:0;">github.com/hutuleac/yolo-traffic</div>
@@ -31,19 +31,19 @@
       tl.fromTo('#h3',{"opacity": 0, "y": 20},{"opacity": 1, "y": 0, "duration": 0.3, "ease": "power4.out", "immediateRender": false},2.8);
       (function(){const S=[15.5, 15.7, 15.8, 15.9, 15.9, 16.0, 16.0, 16.0, 16.0, 16.0, 15.9, 17.0, 17.9, 17.7, 18.4, 18.4, 18.4, 18.4, 18.3, 18.9, 18.8, 20.3, 21.8, 22.4, 22.3, 23.0, 23.0, 22.9, 23.9, 24.0, 25.0, 26.7, 28.4, 30.2, 30.6, 32.4, 31.9, 32.2, 32.7, 33.8, 34.2, 34.4, 33.8, 33.9, 35.0, 36.1, 36.4, 36.8, 37.2, 38.3, 38.8, 39.0, 38.4, 38.6, 38.8, 40.0, 41.2, 43.3, 44.6, 44.8, 44.0, 43.3, 43.5, 42.7, 41.9, 42.0, 43.1, 44.2, 45.3, 45.3, 44.3, 43.3, 43.3, 43.3, 43.3, 44.3, 45.3, 45.3, 45.0, 46.1, 46.2, 46.3, 46.4, 45.3, 46.6, 48.0, 47.9, 48.3, 47.1, 47.5, 46.3, 46.7, 45.5, 45.6, 44.4, 43.1, 41.8, 40.6, 40.6, 39.1, 37.7, 37.7, 36.2, 36.3, 34.9, 35.0, 33.4, 33.4, 33.3, 33.3, 33.4, 33.6, 33.7, 33.9, 34.1, 34.3, 34.6, 34.9, 35.1, 35.4, 35.7, 36.1, 36.5, 37.0, 37.3, 37.7, 38.0, 38.4, 38.6, 38.8, 39.2, 39.5, 39.8, 40.2, 40.6, 40.9, 41.3, 41.7, 42.0, 42.4, 42.7, 43.2, 43.7, 44.4, 44.8, 45.1, 45.5, 45.7, 46.5, 47.4, 48.4, 49.4, 50.4, 51.5, 52.3, 53.1, 54.0, 54.6, 55.1, 55.1, 55.2, 55.3, 56.0, 56.1, 55.7, 55.3, 54.9, 54.5, 54.2, 54.1, 54.1, 54.0, 53.9, 54.0, 54.7, 55.7, 56.6, 56.9, 57.3, 58.2, 59.1, 59.8, 60.5, 61.1, 61.9, 62.7, 63.4, 64.3, 65.0, 65.7, 66.3, 66.8, 67.5, 68.2, 69.0, 69.7, 70.6, 71.4, 72.1, 72.8, 73.1, 73.5, 73.8, 74.2, 74.6, 74.9, 75.2, 75.3, 75.3, 75.3, 75.9, 75.6, 75.4, 75.1, 74.8, 74.6, 74.0, 73.5, 73.1, 72.7, 72.2, 71.7, 71.3, 70.8, 70.3, 69.0, 68.5, 68.1, 68.2, 68.3, 68.4, 68.5, 68.6, 68.5, 68.2, 67.9, 67.6, 68.1, 68.6, 69.2, 69.9, 70.7, 71.4, 71.3, 71.3, 71.3, 71.8, 72.4, 73.0, 74.1, 74.6, 75.0, 74.9, 74.7, 75.2, 75.6, 76.1, 76.5, 77.3, 78.1, 78.8, 79.1, 79.4, 79.9, 80.1, 80.9, 81.6, 82.5, 83.2, 83.2, 83.2, 83.2, 83.1, 83.0, 82.9, 82.8, 82.9, 82.9, 82.7, 82.3, 82.2, 82.0, 81.7, 81.6, 81.4, 81.3, 81.2, 81.0, 80.5, 80.3, 79.9, 79.6, 78.5, 77.8, 77.5, 76.9, 76.2, 75.6, 74.7, 74.4, 74.0, 73.8, 73.7, 74.0, 73.8, 73.9, 74.0, 75.0, 75.7, 76.0, 76.6, 77.3, 77.9, 78.8, 79.0, 79.4, 79.6, 79.8, 79.9, 80.2, 80.5, 80.8, 81.2, 81.6, 82.0, 82.3, 82.6, 83.1, 83.3, 83.4, 83.7, 84.1, 84.4, 84.7, 85.0, 85.1, 85.1, 84.9, 84.5, 84.3, 84.0, 83.8, 83.7, 83.3, 83.1, 83.0, 82.5, 82.3, 82.0, 81.4, 80.8, 80.3, 79.9, 79.6, 79.5, 79.4, 78.7, 77.9, 77.7, 77.5, 77.0, 76.5, 75.4, 74.6, 73.8, 73.0, 72.1, 71.4, 70.6, 69.9, 68.9, 68.5, 68.2, 67.3, 66.5, 65.8, 65.2, 65.2, 65.3, 65.3, 65.4, 65.9, 65.8, 65.8, 65.5, 65.1, 64.3, 63.5, 63.1, 62.6, 62.9, 62.6, 62.4, 61.8, 61.6, 61.5, 61.1, 61.3, 61.6, 61.8, 63.0, 64.5, 65.5, 66.8, 67.6, 67.5, 68.3, 69.2, 70.4, 71.6, 72.8, 73.9, 75.0, 76.0, 77.1, 77.7, 78.2, 79.1, 79.6, 80.8],o={i:0},f=v=>{const e=document.getElementById('num');e.textContent=Math.round(v)+'%';e.style.fontSize=(170+v*5)+'px';};f(S[0]);tl.to(o,{i:S.length-1,duration:14.000,ease:'none',onUpdate:()=>f(S[Math.round(o.i)])},0);})();
       tl.fromTo('#y',{"opacity": 1, "y": 1920},{"opacity": 1, "y": 0, "duration": 0.35, "ease": "power3.out", "immediateRender": false},13.8);
-      tl.fromTo('#s6',{"opacity": 0, "y": 50},{"opacity": 1, "y": 0, "duration": 0.3, "ease": "power4.out", "immediateRender": false},15.7);
+      tl.fromTo('#s6',{"opacity": 0, "y": 50},{"opacity": 1, "y": 0, "duration": 0.3, "ease": "power4.out", "immediateRender": false},15.5);
       tl.fromTo('#s1',{"opacity": 0, "y": 50},{"opacity": 1, "y": 0, "duration": 0.3, "ease": "power4.out", "immediateRender": false},14.2);
       tl.fromTo('#s2',{"opacity": 0, "y": 50},{"opacity": 1, "y": 0, "duration": 0.3, "ease": "power4.out", "immediateRender": false},14.5);
       tl.fromTo('#s3',{"opacity": 0, "y": 50},{"opacity": 1, "y": 0, "duration": 0.3, "ease": "power4.out", "immediateRender": false},14.7);
       tl.fromTo('#s4',{"opacity": 0, "scale": 0.3, "transformOrigin": "0 100%"},{"opacity": 1, "scale": 1, "duration": 0.5, "ease": "back.out(1.6)", "immediateRender": false},15.4);
       tl.fromTo('#s5',{"opacity": 0, "y": 50},{"opacity": 1, "y": 0, "duration": 0.3, "ease": "power4.out", "immediateRender": false},15.6);
-      tl.fromTo('#end',{"opacity": 0},{"opacity": 1, "duration": 0.2, "ease": "power4.out", "immediateRender": false},17.3);
-      tl.fromTo('#e1',{"opacity": 0, "y": 90},{"opacity": 1, "y": 0, "duration": 0.3, "ease": "power4.out", "immediateRender": false},17.5);
-      tl.fromTo('#e2',{"opacity": 0, "y": 50},{"opacity": 1, "y": 0, "duration": 0.3, "ease": "power4.out", "immediateRender": false},17.8);
-      tl.fromTo('#tape2',{"opacity": 1, "x": -1080},{"opacity": 1, "x": 0, "duration": 0.5, "ease": "power4.out", "immediateRender": false},17.8);
+      tl.fromTo('#end',{"opacity": 0},{"opacity": 1, "duration": 0.2, "ease": "power4.out", "immediateRender": false},18.3);
+      tl.fromTo('#e1',{"opacity": 0, "y": 90},{"opacity": 1, "y": 0, "duration": 0.3, "ease": "power4.out", "immediateRender": false},18.5);
+      tl.fromTo('#e2',{"opacity": 0, "y": 50},{"opacity": 1, "y": 0, "duration": 0.3, "ease": "power4.out", "immediateRender": false},18.8);
+      tl.fromTo('#tape2',{"opacity": 1, "x": -1080},{"opacity": 1, "x": 0, "duration": 0.5, "ease": "power4.out", "immediateRender": false},18.8);
       tl.to('#tape1,#plate,#h2,#h3,#num',{opacity:0,duration:0.2},14.1);
-      tl.to('#s1,#s2,#s3,#s4,#s5,#s6',{opacity:0,duration:0.2},17.3);
-      tl.set({}, {}, 20.0);
+      tl.to('#s1,#s2,#s3,#s4,#s5,#s6',{opacity:0,duration:0.2},18.3);
+      tl.set({}, {}, 21.0);
       window.__timelines = window.__timelines || {};
       window.__timelines["film"] = tl;
     })();

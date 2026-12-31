@@ -11,11 +11,13 @@
     uv run python video/road/scripts/build.py           # road: page
     uv run python video/road/scripts/films.py prep      # the other three: footage and numbers
     uv run python video/road/scripts/films.py build     # the other three: pages
-    cd video/<film> && npm run render
+    video/render.sh                                     # render all four and level the audio
 
 `assets/music.wav` (local only) comes from ACE-Step 1.5 via `~/Projects/Models-Local/ace-music.py`,
 one take per film. Sound effects are the bundled HyperFrames ones.
 
-Limits: the bridge film's second side is a 2.4 s look; a lorry is often boxed in parts; far
-vehicles are missed; blur was spot-checked, not reviewed frame by frame; sound was measured,
-not heard.
+Faces and plates are not blurred (owner's choice, 2026-12-31).
+
+Limits: the bridge film's second side is a 2.4 s look, chosen to cut a fast pan; with the pan
+included (29-33 s) it reads 26%, not 19%. A lorry is often boxed in parts, far vehicles are
+missed, and sound was measured, not heard.

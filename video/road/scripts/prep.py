@@ -4,8 +4,7 @@
 
 Writes assets/street.mp4 (4 s ending on the freeze frame), assets/plate.jpg (that frame),
 assets/cut/*.png (one silhouette per vehicle) and data.js (every number on screen).
-Riders' heads and number plates are blurred in all of them. The segmentation model is used for
-artwork only, never for a count.
+The segmentation model is used for artwork only, never for a count.
 """
 import json
 import subprocess
@@ -18,7 +17,7 @@ import numpy as np
 import pandas as pd
 
 import common
-from common import ROOT, anonymise, segment
+from common import ROOT, segment
 
 sys.path.insert(0, str(ROOT))
 import fleet  # noqa: E402
@@ -41,15 +40,10 @@ def main():
     cap = cv2.VideoCapture(str(ROOT / f"Input-videos/{CLIP}.MOV"))
     enc = common.writer(OUT / "assets/street.mp4")
     cap.set(cv2.CAP_PROP_POS_FRAMES, FREEZE - LEAD)
-    frames, people = [], []
-    for f in range(FREEZE - LEAD, FREEZE + 1):
-        frames.append(cap.read()[1])
-        found = segment(frames[-1])  # the last one, the freeze frame, is used below
-        people.append([b for c, b, _ in found if c == 0])
-    for i, frame in enumerate(frames):
-        rows = tracks[tracks.frame_idx == FREEZE - LEAD + i]
-        last = anonymise(frame, rows, sum(people[max(0, i - 4):i + 5], []))
+    for _ in range(FREEZE - LEAD, FREEZE + 1):
+        last = cap.read()[1]
         enc.stdin.write(last.tobytes())
+    found = segment(last)
     rows = tracks[tracks.frame_idx == FREEZE]
     enc.stdin.close()
     enc.wait()
@@ -100,9 +94,7 @@ def main():
     views = []
     for i, (still_at, (a, b)) in enumerate(((150, (0, 8)), (930, (29.2, 31.6)))):
         frame = common.capture("0655", still_at).read()[1]
-        still = anonymise(frame, other[other.frame_idx == still_at],
-                          [box for c, box, _ in segment(frame) if c == 0])
-        cv2.imwrite(str(OUT / f"assets/still{i}.jpg"), cv2.resize(still, (480, 854), interpolation=cv2.INTER_AREA))
+        cv2.imwrite(str(OUT / f"assets/still{i}.jpg"), cv2.resize(frame, (480, 854), interpolation=cv2.INTER_AREA))
         part = other[(other.video_time_s >= a) & (other.video_time_s < b)]
         views.append(round(float(part.groupby("frame_idx").class_id.apply(lambda c: (c == 3).mean()).mean()) * 100))
 

@@ -39,9 +39,11 @@ def prep_launch(out):
     style = lambda c: ((0, 212, 255), 5, .18, True, 40) if c == 3 else ((238, 238, 238), 2, 0, False, 0)
     st = common.render("0650", 0, 420, style, out / "assets/a.mp4")
     d = common.tracks("0650")
+    end = int(d.frame_idx.max()) + 1
+    common.render("0650", end - 90, end, style, out / "assets/b.mp4")
     return dict(share=smooth([s["scooter_share"] for s in st]), scooters=[s["scooters"] for s in st],
                 cars=[s["cars"] for s in st], first=round(mean_share(d, 0, 3)),
-                last=round(mean_share(d, 48, 52)), seconds=round(float(d.video_time_s.max())))
+                last=round(mean_share(d, (end - 90) / 30, end / 30)), seconds=round(float(d.video_time_s.max())))
 
 
 def prep_bridge(out):
@@ -110,8 +112,8 @@ class Film:
                        f"tl.to(o,{{i:S.length-1,duration:{len(series) / 30:.3f},ease:'none',"
                        f"onUpdate:()=>f(S[Math.round(o.i)])}},{start});}})();")
 
-    def video(self, id_, src, dur, style="inset:0;width:1080px;height:1920px"):
-        self.videos.append(f'<video id="{id_}" class="clip" src="assets/{src}" muted playsinline data-start="0" '
+    def video(self, id_, src, dur, style="inset:0;width:1080px;height:1920px", start=0):
+        self.videos.append(f'<video id="{id_}" class="clip" src="assets/{src}" muted playsinline data-start="{start}" '
                            f'data-duration="{dur}" data-track-index="{len(self.videos)}" '
                            f'style="position:absolute;{style}"></video>')
 
@@ -181,8 +183,9 @@ def set_text(id_, expr):
 
 # ---------------------------------------------------------------- film: who leaves first
 def build_launch(D):
-    f, red = Film("launch", 21.0, D), "#FF3B30"
+    f, red = Film("launch", 22.0, D), "#FF3B30"
     f.video("a", "a.mp4", 14)
+    f.video("b", "b.mp4", 3, start=15.8)
     lean = "transform:skewX(-9deg);"
     # timing panel
     f.el("tower", f"left:120px;top:300px;width:470px;height:330px;background:{BLACK}E6;border-top:14px solid {red}", hidden=True)
@@ -215,28 +218,34 @@ def build_launch(D):
     f.text("v1", 120, 320, 130, "SCOOTERS WERE<br>AT THE FRONT.", extra=lean)
     f.text("v2", 120, 640, 40, "scooter share, first 3 seconds", "#C9CCD2", "Oswald")
     f.text("v3", 120, 690, 230, f"{D['first']}%", YELLOW, extra=lean)
-    f.text("v4", 120, 960, 40, "last 3 seconds", "#C9CCD2", "Oswald")
-    f.text("v5", 120, 1010, 230, f"{D['last']}%", red, extra=lean)
     f.show("#v1", 14.0)
-    f.show("#v2", 14.7)
-    f.anim("#v3", 14.8, {"opacity": 0, "x": -500}, {"opacity": 1, "x": 0})
-    f.show("#v4", 15.8)
-    f.anim("#v5", 15.9, {"opacity": 0, "x": -500}, {"opacity": 1, "x": 0})
-    f.hide("#v1,#v2,#v3,#v4,#v5", 17.7)
+    f.show("#v2", 14.3)
+    f.anim("#v3", 14.4, {"opacity": 0, "x": -500}, {"opacity": 1, "x": 0})
+    f.hide("#v1,#v2,#v3", 15.6)
+    # the real last three seconds of the clip, tracked
+    f.hide("#bg2", 15.8, .2)
+    f.el("card", f"left:120px;top:300px;width:620px;height:330px;background:{BLACK}E6;border-top:14px solid {red}")
+    f.text("v4", 150, 340, 34, f"{D['seconds']} s clip · last 3 seconds", font="Oswald", w=580)
+    f.text("v5", 150, 385, 190, f"{D['last']}%", red, w=580, extra=lean)
+    f.text("v6", 150, 580, 32, "scooter share", "#C9CCD2", "Oswald", w=580)
+    for sel in ("#card", "#v4", "#v5", "#v6"):
+        f.show(sel, 15.95, 30)
+    f.anim("#bg3", 18.7, {"opacity": 0}, {"opacity": 1}, .2)
+    f.el("bg3", f"inset:0;background:{BLACK}")
     f.text("e1", 120, 420, 180, "CHECK<br>WHEN YOU<br>LOOKED.", extra=lean)
     f.text("e2", 120, 1030, 46, REPO, font="Oswald")
     f.el("stripe", f"left:120px;top:1110px;width:750px;height:22px;background:{red}")
-    f.show("#e1", 17.9, 80)
-    f.show("#e2", 18.5)
-    f.anim("#stripe", 18.4, {"opacity": 1, "scaleX": 0, "transformOrigin": "0 50%"}, {"scaleX": 1}, .6)
+    f.show("#e1", 18.9, 80)
+    f.show("#e2", 19.5)
+    f.anim("#stripe", 19.4, {"opacity": 1, "scaleX": 0, "transformOrigin": "0 50%"}, {"scaleX": 1}, .6)
     for s in ("#tower", "#tl1", "#big", "#sub", "#chart", "#veil"):
         f.anim(s, 2.1, {"opacity": 0}, {"opacity": 1}, .3)
     f.hide("#tower,#tl1,#big,#sub,#chart,#veil", 13.9)
     f.sound("whoosh", 2.0, .5, .8)
     f.sound("whoosh", 13.7, .5, .8)
-    f.sound("impact-bass-1", 14.8, 2.0, .9)
-    f.sound("impact-bass-2", 15.9, 2.4, .9)
-    f.sound("whoosh", 17.7, .5, .7)
+    f.sound("impact-bass-1", 14.4, 2.0, .9)
+    f.sound("impact-bass-2", 16.0, 2.4, .9)
+    f.sound("whoosh", 18.7, .5, .7)
     return f
 
 
@@ -292,7 +301,7 @@ def build_bridge(D):
 
 # ---------------------------------------------------------------- film: the giant
 def build_giant(D):
-    f = Film("giant", 20.0, D)
+    f = Film("giant", 21.0, D)
     f.video("a", "a.mp4", 14)
     # hazard tape, then the number that is its own chart
     tape = f"background:repeating-linear-gradient(-45deg,{YELLOW} 0 34px,{BLACK} 34px 68px)"
@@ -300,7 +309,7 @@ def build_giant(D):
     f.el("plate", f"left:0;top:312px;width:1080px;height:200px;background:{BLACK}", hidden=False)
     f.text("h1", 120, 340, 150, "HOW BIG IS A TRUCK?", YELLOW, w=860, extra="font-size:112px;top:352px;")
     f.anim("#h1", 0, {"opacity": 1}, {"opacity": 1}, .1)
-    f.text("h2", 120, 328, 44, "TRUCKS, MARKED YELLOW", WHITE, "Oswald", w=800)
+    f.text("h2", 120, 328, 44, "MARKED AS TRUCKS BY THE MODEL", WHITE, "Oswald", w=800)
     f.text("h3", 120, 392, 44, "their share of the boxed vehicle area", "#C9CCD2", "Oswald", w=800)
     f.hide("#h1", 2.4)
     f.show("#h2", 2.6, 20)
@@ -316,27 +325,27 @@ def build_giant(D):
     f.text("s3", 120, 690, 46, "of the vehicles", BLACK, "Oswald")
     f.text("s4", 120, 760, 400, f"{D['area_share']}%", BLACK)
     f.text("s5", 120, 1150, 46, "of the boxed vehicle area", BLACK, "Oswald")
-    f.text("s6", 120, 1215, 30, "one lorry can get two boxes: overlaps counted once", BLACK, "Oswald")
-    f.show("#s6", 15.7)
+    f.text("s6", 120, 1215, 30, "average; one lorry passing close drives it", BLACK, "Oswald")
+    f.show("#s6", 15.5)
     f.show("#s1", 14.2)
     f.show("#s2", 14.5)
     f.show("#s3", 14.7)
     f.anim("#s4", 15.4, {"opacity": 0, "scale": .3, "transformOrigin": "0 100%"}, {"opacity": 1, "scale": 1}, .5, "back.out(1.6)")
     f.show("#s5", 15.6)
     f.el("end", f"inset:0;background:{BLACK}")
-    f.anim("#end", 17.3, {"opacity": 0}, {"opacity": 1}, .2)
+    f.anim("#end", 18.3, {"opacity": 0}, {"opacity": 1}, .2)
     f.text("e1", 120, 430, 210, "BIG ISN'T<br>MANY.", YELLOW)
     f.text("e2", 120, 940, 46, REPO, font="Oswald")
     f.el("tape2", f"left:0;top:1040px;width:1080px;height:40px;{tape}")
-    f.show("#e1", 17.5, 90)
-    f.show("#e2", 17.8)
-    f.anim("#tape2", 17.8, {"opacity": 1, "x": -1080}, {"x": 0}, .5)
+    f.show("#e1", 18.5, 90)
+    f.show("#e2", 18.8)
+    f.anim("#tape2", 18.8, {"opacity": 1, "x": -1080}, {"x": 0}, .5)
     f.hide("#tape1,#plate,#h2,#h3,#num", 14.1)
-    f.hide("#s1,#s2,#s3,#s4,#s5,#s6", 17.3)
+    f.hide("#s1,#s2,#s3,#s4,#s5,#s6", 18.3)
     f.sound("whoosh", 2.4, .5, .6)
     f.sound("whoosh", 13.8, .5, .9)
     f.sound("impact-bass-2", 15.4, 2.4, 1.0)
-    f.sound("impact-bass-1", 17.4, 2.0, .8)
+    f.sound("impact-bass-1", 18.4, 2.0, .8)
     return f
 
 
