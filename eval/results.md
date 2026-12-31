@@ -29,18 +29,48 @@ config, with fewer extra boxes and one more false one. The default has not been 
 At `imgsz 1920`, `iou 0.6`: YOLO11s goes from 86 to 92 found (false boxes 3 to 11), YOLO26s with
 the NMS head from 95 to 97 (false boxes 4 to 7), at two to three times the time per frame.
 
-## With the tracker, 30 s each
+## With the tracker, both detectors re-tuned
 
-| Clip | Setup | IDs | Median ID life | Boxes per frame |
-|---|---|---:|---:|---:|
-| IMG_0656 | YOLO11s | 254 | 2.57 s | 31.2 |
-| IMG_0656 | YOLO26s NMS head | 246 | 2.72 s | 30.4 |
-| IMG_0649 (from 30 s) | YOLO11s | 239 | 1.80 s | 24.9 |
-| IMG_0649 (from 30 s) | YOLO26s NMS head | 256 | 1.38 s | 24.3 |
+**Truth set:** four 4 s windows, 34 vehicles (mostly scooters), one point every 15 frames, 196
+points. Followed by eye by Claude from clean frames, drawn back and corrected before scoring.
+Windows A (IMG_0656) and B (IMG_0649) were used for tuning. C (IMG_0655) and D (IMG_0650) were
+held out, along with a stretch of IMG_0649 with no labels.
 
-Mixed: the gain on single frames does not show up here. YOLO26s also drew slightly fewer boxes
-per frame across these clips, which the 8 labelled frames would not predict. ByteTrack's
-thresholds were tuned on YOLO11s scores and were not re-tuned.
+**Sweep:** 216 ByteTrack settings per detector over cached boxes (`eval/sweep.py`), with the
+selection rule fixed beforehand. The replay reproduces live tracking exactly (254 and 239 ids).
+
+Held-out results. "Covered" is labelled points with a tracked box. 16 ids for 16 vehicles would
+mean no track was ever split. No setting below merged two labelled vehicles here.
+
+| Setup | Covered | IDs for 16 vehicles | All IDs, 90 s | Median ID life | Scooter share |
+|---|---:|---:|---:|---:|---:|
+| YOLO11s, current | 73/84 | 19 | 661 | 2.30 s | 27.5% |
+| **YOLO11s, re-tuned** | **81/84** | 17 | 516 | 3.40 s | 27.7% |
+| YOLO26s `iou 0.5`, current tracker | 79/84 | 17 | 618 | 2.33 s | 31.6% |
+| YOLO26s `iou 0.5`, re-tuned | 80/84 | 17 | 535 | 3.60 s | 32.6% |
+| YOLO26s `iou 0.6`, re-tuned | 78/84 | 17 | 510 | 3.43 s | 31.1% |
+
+**Verdict: stay on YOLO11s.** Once both are tuned, YOLO26s does not cover more. The larger gain
+is re-tuning the tracker for YOLO11s, which has not been applied:
+
+| Setting | In use | Re-tuned YOLO11s | Re-tuned YOLO26s (`iou 0.5`) |
+|---|---:|---:|---:|
+| `conf` and `track_low_thresh` | 0.10 | 0.05 | 0.05 |
+| `track_high_thresh` | 0.25 | 0.15 | 0.15 |
+| `new_track_thresh` | 0.25 | 0.35 | 0.35 |
+| `match_thresh` | 0.9 | 0.95 | 0.95 |
+| `fuse_score` | on | on | off |
+
+Limits:
+
+- 84 held-out points from two windows: a gap of one or two points is a tie.
+- `conf`, `track_high_thresh` and `match_thresh` were picked at the edge of the grid, so the best
+  values may lie beyond it. A looser `match_thresh` also raises the risk of swapping neighbours,
+  which a truth set this small can miss.
+- On the tuning window with a hard pan, every setup merged two or three vehicles.
+- **The class mix depends on the detector.** On the held-out part of IMG_0650, YOLO11s reports
+  18.5% scooters and YOLO26s about 27%. Which is right has not been checked, so read the shares
+  with that margin in mind.
 
 Reproduce (the second command needs `yolo26s.pt`, 20 MB, which Ultralytics downloads on first use):
 
@@ -48,4 +78,5 @@ Reproduce (the second command needs `yolo26s.pt`, 20 MB, which Ultralytics downl
 uv run python eval/eval.py yolo11s.pt
 uv run python eval/eval.py yolo26s.pt                # default end-to-end head
 uv run python eval/eval.py yolo26s.pt --no-end2end   # NMS head
+uv run python eval/sweep.py /tmp/det-cache           # tracker sweep; detects once, then replays
 ```

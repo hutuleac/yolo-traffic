@@ -1,0 +1,12 @@
+# ByteTrack re-tuned for yolo26s by eval/sweep.py. NOT in use: config.yaml still runs yolo11s.
+# These values only make sense together with the detector settings they were tuned on:
+#   model: yolo26s.pt   end2end: false   conf: 0.05   iou: 0.5   agnostic_nms: true
+# (detector_args() in track.py does not pass end2end through yet).
+# Result and limits: eval/results.md.
+tracker_type: bytetrack
+track_high_thresh: 0.15
+track_low_thresh: 0.05
+new_track_thresh: 0.35
+track_buffer: 90
+match_thresh: 0.95
+fuse_score: False
