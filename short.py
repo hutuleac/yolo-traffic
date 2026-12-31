@@ -203,7 +203,7 @@ EPISODES = {
         shots=[
             (S655, 2.0, 8.0, [(0.8, 2.8, 1330, [big("Every flicker was a new vehicle"),
                                                 small("the tracker kept losing them")])]),
-            (S655, 20.0, 27.0, [(1.0, 2.8, 1330, [big("One line of config did it"),
+            (S655, 43.5, 50.5, [(1.0, 2.8, 1330, [big("One line of config did it"),
                                                   small("conf 0.25 → 0.10")]),
                                 (4.2, 2.8, 1330, [big("The filter ran before the tracker"),
                                                   small("so it never saw the weak detections")])]),
@@ -229,7 +229,7 @@ EPISODES = {
                                                   small("three clips, three framings")]),
                                 (4.2, 2.8, 1330, [big("The fourth said 29%"),
                                                   small("same city, same night")])]),
-            (S656, 28.0, 35.0, [(0.8, 2.8, 1330, [big("It panned off the stop line"),
+            (S650, 37.0, 44.0, [(0.8, 2.8, 1330, [big("It panned off the stop line"),
                                                   small("that number is the camera, not the road")])]),
         ],
         charts=[("Scooter share by clip",
