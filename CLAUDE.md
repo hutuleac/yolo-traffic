@@ -18,7 +18,7 @@ ultralytics (YOLO11 + ByteTrack) · supervision · opencv · pandas + pyarrow ·
 ## Commands
 
 ```bash
-uv run pytest                                       # 10 tests
+uv run pytest                                       # 15 tests
 uv run python step0.py Input-videos/*.MOV           # Step 0 gate: resolution + camera drift
 uv run python fleet.py output/<video-stem>          # zone-free: modal split + density, works on a panning clip
 uv run python render.py output/<video-stem>         # annotated.mp4 from the parquet, no re-detect
@@ -57,7 +57,11 @@ Results in `output/<video-stem>/`. Source videos live in `Input-videos/` (gitign
 - **Crossing detection is post-hoc from the parquet, not `sv.LineZone`.** LineZone only counts
   inside the tracking pass, which would force a full re-track for every threshold tweak and
   destroy the `--analyze-only` loop.
-- **Zeros are carried, not counted, in `_side()`.** A vehicle that stops exactly on the stop bar
+- **A crossing is net, and only through the drawn segment.** `net_crossing()`: passing the
+  line's extension does not count, and jitter on the stop bar cancels to at most one.
+- **Queue wait is the longest stationary spell**, at least `queue_min_seconds`, so a vehicle
+  that waits and then drives off still counts.
+- **Zeros are carried, not counted, in `net_crossing()`.** A vehicle that stops exactly on the stop bar
   and retreats must not register a crossing. `test_track_that_touches_the_line_does_not_cross`
   pins it.
 - **Class is a per-track majority vote.** `class_id` flickers frame to frame in a dense pack;
@@ -71,13 +75,13 @@ Results in `output/<video-stem>/`. Source videos live in `Input-videos/` (gitign
   queue waits and the signal cycle all need a re-shoot from a locked-off camera. `fleet.py`
   is what the existing footage still supports.
 - **Modal split is a share, never a count, and it is sampled by wherever the camera points.**
-  `fleet.py` reports it two ways: occupancy (mean per-frame class proportion = vehicle-seconds,
-  immune to fragmentation) and by-track (share of vehicles seen). They diverge by design —
+  `fleet.py` reports it two ways: occupancy (mean per-frame class proportion, immune to
+  fragmentation; not the pooled vehicle-seconds share, which differs by ~4 points on IMG_0655) and by-track (share of vehicles seen). They diverge by design —
   cars dwell in a jam, scooters weave through — so a gap is dwell time, not an error.
   Always read the per-segment range next to the aggregate: on IMG_0650 the motorcycle share
   runs 35% → 7% as the camera pans off the stop line, and the aggregate means nothing.
-  Across 0649/0655/0656 the split converges (car 51–56%, motorcycle 33–36%); 0650 is the
-  outlier at 73/18 because its camera leaves the stop line, not because its traffic differs.
+  Across 0649/0655/0656 the split converges (car 50–53%, motorcycle 36–38%); 0650 is the
+  outlier at 71/21 because its camera leaves the stop line, not because its traffic differs.
 - **Far-field detections are missed.** At 1080 px wide, night, scooters at the stop bar get
   individual boxes while the queue further up the road registers as a handful. Every share
   here is weighted toward the near half of the frame — state it with the number.
@@ -138,5 +142,6 @@ rider↔bike association, cross-session re-identification.
 ## Repo
 
 `origin` → `hutuleac/yolo-traffic`. Branch: `main`.
-Don't commit binaries — weights, videos, and `output/` are gitignored.
+Don't commit binaries — weights, videos, and `output/` are gitignored. Exception: the small
+README images and GIFs in `docs/media/` (cut from `output/`, no legible faces or plates).
 Commit messages carry no AI attribution.

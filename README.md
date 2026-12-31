@@ -1,120 +1,134 @@
 # yolo-traffic
 
-Vehicle analytics on intersection CCTV/phone footage. YOLO11 + ByteTrack → a track table →
-metrics that answer what a traffic survey actually asks.
+**Who owns the road at a Bangkok intersection? I pointed a phone at one at night and measured it.**
 
-Metrics come in two families, and which one you get is decided by the camera, not by you.
+YOLO11 + ByteTrack detect and track every vehicle they can see, write one track table, and
+everything else is computed from that table: modal split, density, annotated video, vertical
+Shorts. It runs on a laptop.
 
-**Needs a locked-off camera** (`analyze.py`, via `process.py`):
+<p align="center">
+  <img src="docs/media/hero.gif" width="560" alt="Night traffic with tracked cars, scooters and trucks, each with an id and a motion trail">
+</p>
 
-| Metric | What it tells you |
+## What I found
+
+Four handheld clips, about 6 minutes of footage.
+
+| Clip | Length | Cars | Scooters | Trucks | Buses |
+|---|---:|---:|---:|---:|---:|
+| IMG_0649 | 224 s | 52.7% | 36.2% | 7.4% | 3.5% |
+| IMG_0655 | 53 s | 49.8% | 38.3% | 6.7% | 4.6% |
+| IMG_0656 | 38 s | 52.6% | 36.4% | 10.6% | 0.4% |
+| IMG_0650 ¹ | 51 s | 70.7% | 21.2% | 3.6% | 4.4% |
+
+Figures are the **average share per frame**: what the class mix in a typical frame looks like.
+Bicycles make up the remainder (under 1%).
+
+¹ This clip pans away from the stop line, so it describes the camera more than the traffic.
+
+<p align="center">
+  <img src="docs/media/shares.gif" width="400" alt="Animated bar chart of scooter share per clip: 38, 36, 36 and 21 percent">
+</p>
+
+Three things I learned building it:
+
+1. **Check the camera before anything else.** All four clips fail my drift gate (852–9322 px of
+   wander against a 10 px limit). Counting lines on this footage would have produced
+   confident nonsense.
+2. **The detector threshold was starving the tracker.** `conf` filters detections *before*
+   ByteTrack sees them. Lowering it to 0.10 and tuning the tracker took IMG_0649 from 3092 ids
+   to 1851.
+3. **A share survives what a count does not.** A lost and re-issued id inflates a count. It
+   does not move a per-frame share.
+
+## What you get
+
+<p align="center">
+  <img src="docs/media/overlay.gif" width="360" alt="Full vertical frame with a live per-frame tally and a running summary panel">
+</p>
+
+Class-coloured boxes, ids, motion trails, a live tally for the current frame and a running
+summary. The overlay is re-drawn from the track table, so changing it needs no re-detection.
+
+![Three annotated frames from three different clips](docs/media/frames.jpg)
+
+`fleet.py` adds the composition over time, per 10 seconds, which is how I tell traffic apart
+from camera framing:
+
+![Vehicles in frame over time, stacked by class, and the class share per 10 s segment](docs/media/fleet.png)
+
+## How it works
+
+```mermaid
+flowchart LR
+    V[video] --> G{step0.py<br/>camera still?}
+    V --> T[track.py<br/>YOLO11 + ByteTrack]
+    T --> P[(tracks.parquet)]
+    P --> F[fleet.py<br/>shares and density]
+    P --> R[render.py<br/>annotated video]
+    R --> S[short.py<br/>vertical cuts]
+    P --> A[analyze.py<br/>counts, queue, signal cycle]
+    G -- PASS --> A
+```
+
+| Needs a locked-off camera | Works handheld |
 |---|---|
-| Directional counts by class | Cars / motorbikes / trucks / buses crossing each line, split by direction |
-| Queue wait | Median and p90 seconds a vehicle sits stationary in the stop box |
-| Signal cycle | Traffic-light period, inferred from the autocorrelation of the crossing rate |
+| Directional counts by class | Modal split (per frame and by track) |
+| Queue wait in a stop box | Split per 10 s segment |
+| Traffic-signal cycle | Vehicles in frame over time |
 
-**Works on a handheld, panning clip** (`fleet.py`) — every figure is a *share* of what is
-visible, so a moving camera changes the sample but not the arithmetic:
+The left column is **unit-tested but not yet validated on real footage**, because none of my
+clips pass the gate. That needs a re-shoot from a tripod.
 
-| Metric | What it tells you |
-|---|---|
-| Modal split, two ways | Share of vehicle-seconds (occupancy) and share of vehicles seen (by track) |
-| Per-segment split | The same split per 10 s, which is how you tell traffic from framing |
-| Density | Vehicles in frame over time, by class |
+## Quickstart
 
-Plus `render.py` (an annotated video with class-coloured boxes, IDs, motion trails, a live
-per-frame tally and a running summary panel) and `short.py` (a vertical 1080x1920 cut with text
-cards and an animated chart outro, for Shorts/Reels).
-
-## Install
+Python 3.12 and [uv](https://docs.astral.sh/uv/). Developed on macOS with Apple Silicon (MPS),
+with a CPU fallback. Put your clips in `Input-videos/` and run from the repo root. The YOLO
+weights download on first use.
 
 ```bash
 uv venv --python 3.12
 uv pip install -r requirements.txt
-uv run python verify_api.py          # dependency gate
+uv run python verify_api.py Input-videos/your-clip.MOV   # dependency check
+
+uv run python step0.py Input-videos/*.MOV                # resolution + camera drift
 ```
 
-## Use
+Handheld footage (no lines needed):
 
 ```bash
-# 0. THE GATE. Resolution + camera drift. Do this before anything else.
-uv run python step0.py Input-videos/*.MOV
+uv run python process.py Input-videos --track-only --no-video
+uv run python fleet.py  output/your-clip                 # shares + fleet.png
+uv run python render.py output/your-clip                 # annotated.mp4
 ```
 
-If the gate says PASS, the fixed-frame pipeline is available:
+Locked-off camera (gate says PASS):
 
 ```bash
-# 1. draw two counting lines (2 clicks each) and the stop box (polygon) on a frame
-uv run python process.py Input-videos/IMG_0650.MOV --draw-lines --frame-at 30
-#    → check output/IMG_0650/zones_check.png before going further
-
-# 2. track + analyse (a file, or a folder of .mp4/.MOV)
-uv run python process.py Input-videos
-
-# 3. re-report after tweaking a threshold — reads the parquet, ~1 s
-uv run python process.py Input-videos/IMG_0650.MOV --analyze-only
+uv run python process.py Input-videos/your-clip.MOV --draw-lines --frame-at 30
+uv run python process.py Input-videos/your-clip.MOV               # summary.md, metrics.json, charts/
+uv run python process.py Input-videos/your-clip.MOV --analyze-only # re-report in seconds
 ```
 
-If the gate says FAIL — or you just want the shares — track once, then work from the parquet:
+`short.py` is my own cutting list for a four-part series, tied to these clips and to macOS
+fonts. Treat it as an example. The playbook is in [`docs/shorts.md`](docs/shorts.md).
 
-```bash
-uv run python process.py Input-videos --track-only --no-video   # parquet only, no lines needed
-uv run python fleet.py  output/IMG_0649    # modal split, per-segment split, density chart
-uv run python render.py output/IMG_0649    # annotated.mp4, no re-detection
-```
+## Read the numbers honestly
 
-Output lands in `output/<video-stem>/`: `tracks.parquet`, `fleet.png`, `annotated.mp4`, and —
-from the fixed-frame path — `metrics.json`, `summary.md`, `charts/`.
-
-**Re-render overlays with `render.py`, never by re-tracking.** The parquet holds everything the
-overlay needs, so a change to the drawing costs a decode pass (~20 s per minute of footage)
-instead of a GPU pass (~2.7× realtime).
-
-Cutting Shorts from the output: `docs/shorts.md`.
+- **Counts are an upper bound.** ByteTrack fragments occluded vehicles and a pan re-admits ones
+  that already left. Median id life is under 2 s here. Short re-issues alone inflate the
+  count by at least 1.10–1.15x.
+- **The two splits answer different questions.** On IMG_0649, scooters are 36% of a typical
+  frame but 45% of the vehicles seen: cars sit in the jam, scooters weave through.
+- **Far-field vehicles are under-detected.** Shares lean toward the near half of the frame.
+- **Riders are not counted as people.** Only the bike is detected, otherwise every scooter
+  would count twice.
+- **No speed, no plates, no re-identification.** Out of scope on purpose.
 
 ## Tuning
 
-`config.yaml` plus `bytetrack_traffic.yaml` for the tracker. The knobs that matter: `conf`
-(0.10 — it gates what reaches ByteTrack, see CLAUDE.md), `stride` (leave at 1 —
-see CLAUDE.md), `min_track_seconds`, `queue_max_travel`, `cycle_lag_range`.
-
-## Reading the numbers honestly
-
-**The camera must be locked off — and the four clips in hand are not.** A fixed counting line on
-a drifting handheld frame counts nothing. `step0.py` measures it: all four source clips fail with
-852–9322 px of peak drift and no window longer than 2.5 s under 10 px. Line counts, queue waits
-and the signal cycle need a re-shoot; `fleet.py` is what handheld footage still supports.
-
-**Do not use `cv2.phaseCorrelate` to measure drift on this footage.** Dense moving traffic leaves
-no dominant global shift — every response came back ~0.00, meaning the displacement it reports is
-noise that happens to look like an answer. `step0.py` uses ORB + RANSAC affine, which throws the
-moving vehicles out as outliers.
-
-**Counts are an upper bound; shares are not.** In a dense scooter pack ByteTrack fragments
-occluded vehicles, and a pan re-admits vehicles that already left frame — average id lifetime on
-this footage is ~1.8 s where a cleanly-held vehicle would live ~10 s, and `fleet.py` reports
-`id churn`: on IMG_0649, 164 of 1851 ids are a vehicle the tracker had already seen half a second
-earlier — at least 1.10x inflation before counting occlusions longer than that. Tuning the
-tracker (`bytetrack_traffic.yaml`, `conf: 0.10`) cut ids by ~38% and quadrupled median id life;
-what remains is the floor, not something to tune away. That is why the video
-overlay labels its cumulative count "upper bound" and prints the id lifetime next to it. Per-frame
-shares are immune to both effects, which is why the headline metric is a share.
-
-**Occupancy and by-track split answer different questions.** Cars 53% / scooters 36% by
-vehicle-seconds, but 49% / 45% by vehicles seen. Cars dwell in the jam; scooters weave through.
-The gap is dwell time, not an error.
-
-**Read the per-segment range next to any aggregate.** On IMG_0650 the motorcycle share falls
-35% → 7% as the camera pans off the stop line, so its aggregate describes the camera, not the
-traffic. Across the three clips that pan more evenly the split converges: car 50–53%,
-motorcycle 36–38%.
-
-**Far-field detections are missed.** At 1080 px wide, at night, scooters at the stop bar get
-individual boxes while the queue further up the road registers as a handful. Every share is
-weighted toward the near half of the frame.
-
-**Person is never detected.** YOLO fires on the rider and the bike separately; only the bike is
-counted. A rider walking beside their bike is one vehicle, not two — and not zero.
+`config.yaml` holds detection and metric settings, `bytetrack_traffic.yaml` the tracker.
+Each non-default value has its reason written next to it.
 
 ## Tests
 
@@ -122,14 +136,6 @@ counted. A rider walking beside their bike is one vehicle, not two — and not z
 uv run pytest
 ```
 
-Ten tests, each pinning one thing that was wrong or nearly wrong: crossing direction, a track
-that touches the line without crossing, majority-vote class, queue wait excluding moving
-vehicles, cycle recovery from a planted period, stride-independence of durations, the
-stable-window scan ignoring a slow pan, occupancy immunity to a fragmented track,
-`min_track_seconds` staying out of the occupancy share, and id-reissue detection.
-
-## Lineage
-
-Seeded from a café people-analytics repo (`hutuleac/yolo-vlad`) by copying the tracking and CLI
-layers. The analytics layer is new — dwell/role/identity logic does not transfer to traffic, and
-colour-signature re-identification dies under headlight glare on wet asphalt.
+15 tests, each pinning something that was wrong or nearly wrong: a crossing past the end of a
+line, jitter on the stop bar, a queued vehicle that drives off, a drift gate that could not
+measure, and more.
