@@ -77,10 +77,10 @@ def video_frames(path, t0, t1):
     cap.release()
 
 
-def bar_chart_frames(title, rows, note, seconds, grow=0.6, color=None):
+def bar_chart_frames(title, rows, note, seconds, grow=0.6, color=None, full=None):
     """Horizontal bars that grow in, then hold. rows are (label, value, suffix)."""
     n = int(seconds * FPS)
-    total = max(v for _, v, _ in rows)
+    total = full or max(v for _, v, _ in rows)  # bar length of a full track
     for i in range(n):
         k = min(1.0, i / max(grow * FPS, 1))
         k = 1 - (1 - k) ** 3                                    # ease out

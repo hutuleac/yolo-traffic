@@ -119,7 +119,8 @@ fonts. Treat it as an example. The playbook is in [`docs/shorts.md`](docs/shorts
   that already left. Median id life is under 2 s here. Short re-issues alone inflate the
   count by at least 1.10–1.15x.
 - **The two splits answer different questions.** On IMG_0649, scooters are 36% of a typical
-  frame but 45% of the vehicles seen: cars sit in the jam, scooters weave through.
+  frame but 45% of the vehicles seen. Cars sitting longer in the jam can cause that gap, and so
+  can scooters losing their ids more often. I have not separated the two.
 - **Far-field vehicles are under-detected.** Shares lean toward the near half of the frame.
 - **Riders are not counted as people.** Only the bike is detected, otherwise every scooter
   would count twice.
