@@ -105,7 +105,8 @@ Results in `output/<video-stem>/`. Source videos live in `Input-videos/` (gitign
   proxy) is confounded by track length — longer tracks have more frames in which to flicker.
 - **Counts are an upper bound; shares are not.** In a dense pack ByteTrack fragments occluded
   vehicles and a pan re-admits vehicles that already left frame — measured id lifetime on this
-  footage is 2–3 s (median 1.3 s before the tracker was tuned) against ~10 s for a
+  footage is 2–3 s (median on IMG_0649: 0.53 s, 1.67 s after tracker tuning, 2.17 s after
+  merging boxes) against ~10 s for a
   cleanly held vehicle, and `fleet.py`'s `id_inflation()` still finds 1.04–1.09x more ids than
   vehicles from single-hop re-issues alone.
   `render.py` prints the id lifetime next to its cumulative tally so the overlay carries

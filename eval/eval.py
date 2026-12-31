@@ -97,7 +97,8 @@ def main(args):
     print("model     imgsz conf  overlap      found  scooters  dup false   ms")
     for w in weights:
         model = YOLO(w)
-        model.predict(frames[0][0], device=dev, verbose=False)  # warm up before timing
+        # warm up before timing. The first call fixes which head is loaded, so it needs **head too
+        model.predict(frames[0][0], device=dev, verbose=False, **head)
         for imgsz in (1280, 1920):
             for conf in (0.05, 0.10, 0.15, 0.25):
                 for name, ag, iou in (("default", False, 0.7), ("agn 0.7", True, 0.7),

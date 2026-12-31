@@ -1,25 +1,33 @@
 # Detector check: duplicates, and YOLO11s vs YOLO26s
 
 8 frames from the four clips, 109 vehicles (86 scooters), inside a region of interest per frame.
-**Labelled by Claude by eye**, from clean frames, before scoring any model on them. A small set:
-differences of a few vehicles are ties. The settings were picked on the same frames they are
-scored on, so treat the absolute numbers as optimistic.
+**Labelled by Claude by eye**, from clean frames. One of these frames (IMG_0655) had already been
+seen with YOLO11s boxes on it. After a first scoring run the labels were corrected while looking
+at YOLO11s boxes (two scooters counted twice, two missed, two points misplaced), which if
+anything favours YOLO11s. The settings were picked on the frames they are scored on, so treat the
+absolute numbers as optimistic, and differences of a few vehicles as ties.
 
-All rows at `imgsz 1280`, `conf 0.10`, class-agnostic NMS. "Extra" is a second box on a vehicle
-already found.
+**Scope:** the regions cover mostly the near part of the frame. The far field and much of the
+packed stop line are left out, which is where merging boxes is most likely to delete real
+scooters and where a larger input should help most. This check tests neither.
+
+All rows at `imgsz 1280`, `conf 0.10`, class-agnostic NMS unless noted. "Extra" is a second box
+on a vehicle already found.
 
 | Setup | Found | Scooters found | Extra boxes | False boxes |
 |---|---:|---:|---:|---:|
-| YOLO11s, before (`iou 0.7`, per class) | 86 | 63 | 40 | 6 |
-| **YOLO11s, `iou 0.6`** (current config) | 84 | 61 | 17 | 6 |
-| YOLO11s, `iou 0.5` | 82 | 59 | 9 | 6 |
-| YOLO26s, default end-to-end head | 84 | 62 | 18 | 0 |
-| YOLO26s, `end2end=False`, `iou 0.6` | 94 | 71 | 12 | 4 |
-| YOLO26s, `end2end=False`, `iou 0.7` | 95 | 72 | 23 | 4 |
+| YOLO11s, before (`iou 0.7`, per class) | 87 | 64 | 41 | 3 |
+| **YOLO11s, `iou 0.6`** (current config) | 86 | 63 | 18 | 3 |
+| YOLO11s, `iou 0.5` | 84 | 61 | 10 | 3 |
+| YOLO26s, default end-to-end head | 85 | 63 | 17 | 0 |
+| YOLO26s, `end2end=False`, `iou 0.6` | 95 | 72 | 11 | 4 |
+| YOLO26s, `end2end=False`, `iou 0.5` | 95 | 72 | 4 | 4 |
 
-YOLO26s with the end-to-end head off found 10 more vehicles than the current config, with fewer
-extra and false boxes, at about the same time per frame (45–49 ms on MPS). The default has not
-been switched yet.
+On these frames YOLO26s with the end-to-end head off found 9 more vehicles than the current
+config, with fewer extra boxes and one more false one. The default has not been switched.
+
+At `imgsz 1920`, `iou 0.6`: YOLO11s goes from 86 to 92 found (false boxes 3 to 11), YOLO26s with
+the NMS head from 95 to 97 (false boxes 4 to 7), at two to three times the time per frame.
 
 ## With the tracker, 30 s each
 
@@ -33,8 +41,6 @@ been switched yet.
 Mixed: the gain on single frames does not show up here. YOLO26s also drew slightly fewer boxes
 per frame across these clips, which the 8 labelled frames would not predict. ByteTrack's
 thresholds were tuned on YOLO11s scores and were not re-tuned.
-
-`imgsz 1920` finds a few more vehicles for about twice the time per frame.
 
 Reproduce (the second command needs `yolo26s.pt`, 20 MB, which Ultralytics downloads on first use):
 
