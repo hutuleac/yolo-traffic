@@ -19,8 +19,9 @@ SEGMENT_S = 10.0
 
 
 def frame_shares(df):
-    """Per-frame class proportions, indexed by video time. Mean over frames = the
-    vehicle-seconds split, which fragmentation and re-entry cannot inflate."""
+    """Per-frame class proportions, indexed by video time. Their mean is the occupancy
+    split: the average frame's class mix, which fragmentation and re-entry cannot inflate.
+    It weights every frame equally, so it is not the pooled vehicle-seconds share."""
     per_frame = df.groupby(["video_time_s", "class_id"]).size().unstack(fill_value=0)
     return per_frame.div(per_frame.sum(axis=1), axis=0)
 
@@ -103,11 +104,10 @@ def report(out_dir: Path, cfg: dict):
     ax1.set_ylabel("vehicles in frame")
     ax1.set_xlabel("video time (s)")
     ax1.legend(loc="upper left", bbox_to_anchor=(1.01, 1), fontsize=8)
-    if ax2.get_legend():  # absent when there is only one class column to stack
-        ax2.get_legend().remove()
     ax1.set_title(f"{out_dir.name} — fleet composition (camera pans; shares, not flow)")
     by_seg.rename(columns=NAMES).plot.bar(stacked=True, ax=ax2, width=0.9)
-    ax2.set_ylabel("occupancy share")
+    ax2.get_legend().remove()  # same classes and colours as the legend beside ax1
+    ax2.set_ylabel("average per-frame share")
     ax2.set_xlabel("segment start (s)")
     path = out_dir / "fleet.png"
     fig.tight_layout()

@@ -8,7 +8,7 @@ import supervision as sv
 import torch
 from ultralytics import YOLO
 
-video = sys.argv[1] if len(sys.argv) > 1 else "WhatsApp Video 2026-08-20 at 11.09.36.mp4"
+video = sys.argv[1] if len(sys.argv) > 1 else sys.exit(__doc__)
 
 # 2. device selection
 dev = "mps" if torch.backends.mps.is_available() else "cpu"

@@ -65,6 +65,8 @@ def card(img, lines, y, alpha=1.0, scrim=True, align="left"):
 
 def video_frames(path, t0, t1):
     cap = cv2.VideoCapture(str(path))
+    if not cap.isOpened():  # a missing source would silently cut a shorter Short
+        raise SystemExit(f"cannot open {path} — run render.py first (see the module docstring)")
     fps = cap.get(cv2.CAP_PROP_FPS) or 30.0
     cap.set(cv2.CAP_PROP_POS_FRAMES, int(t0 * fps))
     for _ in range(int((t1 - t0) * fps)):

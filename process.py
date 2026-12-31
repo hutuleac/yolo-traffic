@@ -12,7 +12,7 @@ import yaml
 CONFIG = Path(__file__).parent / "config.yaml"
 ZONE_NAMES = ["count_line_a", "count_line_b", "stop_box"]
 MIN_POINTS = {"stop_box": 3}  # a counting line is two clicks; the queue box is a polygon
-PREVIEW_WIDTH = 1280
+PREVIEW_MAX = 1280  # longest side: a portrait phone clip must still fit on screen
 COLORS = [(0, 200, 255), (0, 255, 0), (255, 120, 0)]
 
 
@@ -82,8 +82,8 @@ def render_zones_check(video: Path, zones: dict, frame=None, at_seconds: float =
 def draw_zones(video: Path, at_seconds: float):
     frame = grab_frame(video, at_seconds)
     h, w = frame.shape[:2]
-    scale = PREVIEW_WIDTH / w
-    preview = cv2.resize(frame, (PREVIEW_WIDTH, round(h * scale)))
+    scale = min(1.0, PREVIEW_MAX / max(w, h))
+    preview = cv2.resize(frame, (round(w * scale), round(h * scale)))
 
     polys, current = {}, []
     pending = list(ZONE_NAMES)

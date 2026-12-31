@@ -48,31 +48,47 @@ def _side(px, py, line):
     return np.sign((bx - ax) * (py - ay) - (by - ay) * (px - ax))
 
 
-def line_crossings(df, lines, anchor="bottom_center"):
-    """A crossing is a sign change of the side function along a track's path.
+def net_crossing(px, py, t, line):
+    """(direction, time) of a track's net crossing of the line SEGMENT, or (0, None).
 
     Zeros (exactly on the line) are carried forward, not treated as a side, so a vehicle
-    that stops on the stop bar and retreats is not counted.
+    that stops on the stop bar and retreats is not counted. Crossing the line's extension
+    past either end does not count. Back-and-forth jitter cancels out: one track is at most
+    one crossing per line. direction is +1 (a_to_b) or -1 (b_to_a).
     """
+    s = _side(px, py, line)
+    on_a_side = s != 0
+    px, py, t, s = px[on_a_side], py[on_a_side], t[on_a_side], s[on_a_side]
+    a, b = line[0], line[1]
+    flips = []
+    for k in np.nonzero(np.diff(s))[0]:
+        step = [(px[k], py[k]), (px[k + 1], py[k + 1])]
+        if _side(*a, step) * _side(*b, step) <= 0:  # the line's ends straddle the movement
+            flips.append((int(np.sign(s[k + 1] - s[k])), t[k + 1]))
+    net = int(np.sign(sum(d for d, _ in flips)))
+    return net, next((when for d, when in reversed(flips) if d == net), None)
+
+
+def _crossings(df, line, anchor):
+    """Yield (track_id, direction, time) for every track that net-crosses the line."""
     ax, ay = anchors(df, anchor)
-    df = df.assign(_ax=ax, _ay=ay)
-    classes = track_classes(df)
+    for tid, g in df.assign(_ax=ax, _ay=ay).groupby("track_id"):
+        d, when = net_crossing(g._ax.to_numpy(), g._ay.to_numpy(),
+                               g.video_time_s.to_numpy(), line)
+        if d:
+            yield tid, d, when
+
+
+def line_crossings(df, lines, anchor="bottom_center"):
+    """Directional counts per line, split by each track's majority class."""
+    classes = track_classes(df) if len(df) else {}
     out = {}
     for name, line in lines.items():
         counts = {"a_to_b": 0, "b_to_a": 0, "by_class": {}}
-        for tid, g in df.groupby("track_id"):
-            s = _side(g._ax.to_numpy(), g._ay.to_numpy(), line)
-            s = s[s != 0]
-            if len(s) < 2:
-                continue
-            flips = np.diff(s)
-            n_down, n_up = int((flips > 0).sum()), int((flips < 0).sum())
-            if not (n_down or n_up):
-                continue
-            counts["a_to_b"] += n_down
-            counts["b_to_a"] += n_up
+        for tid, d, _ in _crossings(df, line, anchor):
+            counts["a_to_b" if d > 0 else "b_to_a"] += 1
             cname = CLASS_NAMES.get(int(classes[tid]), str(classes[tid]))
-            counts["by_class"][cname] = counts["by_class"].get(cname, 0) + n_down + n_up
+            counts["by_class"][cname] = counts["by_class"].get(cname, 0) + 1
         out[name] = counts
     return out
 
@@ -86,25 +102,35 @@ def modal_split(df):
 
 # --- 3. queue wait ------------------------------------------------------------------------
 
-def queue_waits(df, box, max_travel=1.0, anchor="bottom_center"):
-    """Seconds each track spends inside `box` while effectively stationary.
+def longest_stop(x, y, t, limit):
+    """Longest span of time over which the anchor stays within `limit` px (bbox diagonal)."""
+    best, a = 0.0, 0
+    for b in range(len(t)):
+        while np.hypot(np.ptp(x[a:b + 1]), np.ptp(y[a:b + 1])) > limit:
+            a += 1
+        best = max(best, float(t[b] - t[a]))
+    return best
 
-    Travel is normalised by box height, so a vehicle far up the road is not judged still
-    just because perspective shrinks its pixel movement.
+
+def queue_waits(df, box, max_travel=1.0, anchor="bottom_center", min_stop_s=2.0):
+    """Seconds of each track's longest stationary spell inside `box`.
+
+    Only the stop counts: a vehicle that waits and then drives off is still a queued
+    vehicle. Travel is normalised by box height, so a vehicle far up the road is not judged
+    still just because perspective shrinks its pixel movement. Spells under min_stop_s are
+    ordinary movement, not queueing.
     """
     poly = np.array(box, np.int32)
     ax, ay = anchors(df, anchor)
     inside = np.array([cv2.pointPolygonTest(poly, (float(x), float(y)), False) >= 0
-                       for x, y in zip(ax, ay)])
+                       for x, y in zip(ax, ay)], dtype=bool)
     d = df.assign(_ax=ax, _ay=ay)[inside]
     waits = {}
     for tid, g in d.groupby("track_id"):
-        if len(g) < 2:
-            continue
-        h = (g.y2 - g.y1).median()
-        travel = np.hypot(g._ax.max() - g._ax.min(), g._ay.max() - g._ay.min()) / max(h, 1e-6)
-        if travel <= max_travel:
-            waits[tid] = float(g.video_time_s.max() - g.video_time_s.min())
+        stop = longest_stop(g._ax.to_numpy(), g._ay.to_numpy(), g.video_time_s.to_numpy(),
+                            max_travel * (g.y2 - g.y1).median())
+        if stop >= min_stop_s:
+            waits[tid] = stop
     return pd.Series(waits, dtype=float, name="wait_s")
 
 
@@ -112,19 +138,11 @@ def queue_waits(df, box, max_travel=1.0, anchor="bottom_center"):
 
 def flow_series(df, lines, anchor="bottom_center"):
     """Crossings per second of video, summed over all lines — the signal's heartbeat."""
-    ax, ay = anchors(df, anchor)
-    d = df.assign(_ax=ax, _ay=ay)
-    seconds = np.arange(0, int(np.ceil(df.video_time_s.max())) + 1)
-    flow = pd.Series(0, index=seconds, dtype=float)
+    last = int(np.ceil(df.video_time_s.max())) if len(df) else 0
+    flow = pd.Series(0, index=np.arange(last + 1), dtype=float)
     for line in lines.values():
-        for _, g in d.groupby("track_id"):
-            s = _side(g._ax.to_numpy(), g._ay.to_numpy(), line)
-            t = g.video_time_s.to_numpy()[s != 0]
-            s = s[s != 0]
-            for k in np.nonzero(np.diff(s))[0]:
-                sec = int(t[k + 1])
-                if sec in flow.index:
-                    flow[sec] += 1
+        for _, _, when in _crossings(df, line, anchor):
+            flow[int(when)] += 1
     return flow
 
 
@@ -168,7 +186,8 @@ def _charts(out_dir, flow, waits, split, cycle):
     fig.tight_layout(); fig.savefig(charts / "flow.png", dpi=110); plt.close(fig)
 
     fig, ax = plt.subplots(figsize=(7, 4))
-    split.vehicles.plot.barh(ax=ax)
+    if len(split):
+        split.vehicles.plot.barh(ax=ax)
     ax.set(xlabel="vehicles", title="modal split")
     fig.tight_layout(); fig.savefig(charts / "modal_split.png", dpi=110); plt.close(fig)
 
@@ -188,7 +207,8 @@ def analyze_video(out_dir, cfg):
 
     crossings = line_crossings(df, lines, cfg["anchor"])
     split = modal_split(df)
-    waits = (queue_waits(df, box, cfg.get("queue_max_travel", 1.0), cfg["anchor"])
+    waits = (queue_waits(df, box, cfg.get("queue_max_travel", 1.0), cfg["anchor"],
+                         cfg.get("queue_min_seconds", 2.0))
              if box else pd.Series(dtype=float, name="wait_s"))
     flow = flow_series(df, lines, cfg["anchor"])
     cycle = signal_cycle(flow, tuple(cfg.get("cycle_lag_range", (30, 180))))

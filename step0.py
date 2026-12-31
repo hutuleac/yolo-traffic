@@ -24,7 +24,7 @@ def drift_profile(path, step=STEP):
     n = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
     orb = cv2.ORB_create(2000)
     bf = cv2.BFMatcher(cv2.NORM_HAMMING, crossCheck=True)
-    prev, cum, prof = None, np.zeros(2), []
+    prev, cum, prof, unmeasured = None, np.zeros(2), [], 0
     for i in range(0, n, step):
         cap.set(cv2.CAP_PROP_POS_FRAMES, i)
         ok, frame = cap.read()
@@ -33,6 +33,7 @@ def drift_profile(path, step=STEP):
         # ponytail: half-res for speed; deltas scale back by 2. Full-res if 10 px ever gets tight.
         g = cv2.cvtColor(cv2.resize(frame, (w // 2, h // 2)), cv2.COLOR_BGR2GRAY)
         kp, des = orb.detectAndCompute(g, None)
+        M = None
         if prev and des is not None and prev[1] is not None:
             m = sorted(bf.match(prev[1], des), key=lambda x: x.distance)[:400]
             if len(m) >= 10:
@@ -42,10 +43,12 @@ def drift_profile(path, step=STEP):
                                                    ransacReprojThreshold=3)
                 if M is not None:
                     cum = cum + np.array([M[0, 2], M[1, 2]]) * 2
+        if prev and M is None:  # no estimate is not the same as no movement
+            unmeasured += 1
         prev = (kp, des)
         prof.append((i / fps, cum.copy()))
     cap.release()
-    return dict(w=w, h=h, fps=fps, n=n, dur=n / fps, prof=prof)
+    return dict(w=w, h=h, fps=fps, n=n, dur=n / fps, prof=prof, unmeasured=unmeasured)
 
 
 def longest_stable(prof, tol=STABLE_PX):
@@ -62,17 +65,26 @@ def longest_stable(prof, tol=STABLE_PX):
     return best
 
 
+def verdict(peak, unmeasured, pairs):
+    """Fails closed: a gate that could not measure most of the clip has not passed it."""
+    if pairs < 1 or unmeasured > 0.1 * pairs:
+        return "FAIL"
+    return "PASS" if peak <= STABLE_PX else "FAIL"
+
+
 def main(paths):
     for path in paths:
         r = drift_profile(path)
-        if r is None:
+        if r is None or not r["prof"]:
             print(f"{path}: CANNOT OPEN")
             continue
         peak = max(np.hypot(*c) for _, c in r["prof"])
         stable = longest_stable(r["prof"])
-        verdict = "PASS" if peak <= STABLE_PX else "FAIL"
+        pairs = len(r["prof"]) - 1
+        result = verdict(peak, r["unmeasured"], pairs)
         print(f"{path}: {r['w']}x{r['h']} @ {r['fps']:.0f}fps  {r['dur']:.0f}s | "
-              f"peak drift {peak:.0f} px | longest stable window {stable:.1f}s | {verdict}")
+              f"peak drift {peak:.0f} px | longest stable window {stable:.1f}s | "
+              f"{r['unmeasured']}/{pairs} pairs unmeasured | {result}")
 
 
 if __name__ == "__main__":

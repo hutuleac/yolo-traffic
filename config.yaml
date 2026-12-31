@@ -10,10 +10,10 @@ classes: [1, 2, 3, 5, 7]   # bicycle, car, motorcycle, bus, truck. NEVER 0: YOLO
 stride: 1              # NOT 3. A scooter moves ~its own length between frames at stride 3 and
                        # ByteTrack fragments every track. Re-run the stride experiment before raising.
 anchor: bottom_center
-start_time: null
 
 min_track_seconds: 0.5     # drop shorter tracks as detector noise / reflections
 queue_max_travel: 1.0      # stopped = anchor moves <= this many box-heights inside stop_box
+queue_min_seconds: 2.0     # ...for at least this long; shorter is ordinary movement
 cycle_lag_range: [30, 180] # seconds; where to look for the traffic-signal period
 
 # Written by `process.py <video> --draw-lines`. Everything below is regenerated; keep `zones:` last.

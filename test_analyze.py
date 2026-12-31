@@ -105,3 +105,40 @@ def test_id_inflation_spots_a_handed_off_track():
     # a vehicle appearing far away is a different vehicle, not a re-issue
     far = track(3, [(900, 900)] * 10, t0=1.05, dt=0.1)
     assert fleet.id_inflation(pd.concat([a, far]))[1] == 2
+
+
+def test_passing_beyond_the_end_of_a_line_is_not_a_crossing():
+    """LINE ends at x=200; a vehicle at x=500 crosses only its extension."""
+    df = track(1, [(500, 60), (500, 90), (500, 130)])
+    counts = analyze.line_crossings(df, {"stop_bar": LINE})["stop_bar"]
+    assert (counts["a_to_b"], counts["b_to_a"]) == (0, 0)
+
+
+def test_jitter_on_the_stop_bar_counts_one_net_crossing_at_most():
+    wobble = track(1, [(100, 98), (100, 102), (100, 98), (100, 102), (100, 98)])
+    through = track(2, [(50, 98), (50, 102), (50, 98), (50, 102), (50, 130)])
+    counts = analyze.line_crossings(pd.concat([wobble, through]), {"stop_bar": LINE})["stop_bar"]
+    assert (counts["a_to_b"], counts["b_to_a"]) == (1, 0)
+    assert analyze.flow_series(pd.concat([wobble, through]), {"stop_bar": LINE}).sum() == 1
+
+
+def test_queue_wait_counts_a_vehicle_that_waits_then_drives_off():
+    """10 s stopped at y=20, then away at 20 px per 0.2 s. The wait is the stop, not the exit."""
+    box = [[0, 0], [200, 0], [200, 200], [0, 200]]
+    df = track(1, [(100, 20)] * 51 + [(100, 20 + 20 * i) for i in range(1, 9)])
+    waits = analyze.queue_waits(df, box, max_travel=1.0)
+    # 10 s still, plus the two exit steps (40 px) still within one box height
+    assert waits[1] == pytest.approx(10.4, abs=0.05)
+
+
+def test_no_tracks_gives_an_empty_flow_not_a_crash():
+    empty = track(1, [(0, 0)]).iloc[0:0]
+    assert analyze.flow_series(empty, {"stop_bar": LINE}).sum() == 0
+
+
+def test_gate_does_not_pass_when_drift_could_not_be_measured():
+    import step0
+    assert step0.verdict(peak=0.0, unmeasured=0, pairs=20) == "PASS"
+    assert step0.verdict(peak=50.0, unmeasured=0, pairs=20) == "FAIL"
+    assert step0.verdict(peak=0.0, unmeasured=15, pairs=20) == "FAIL"
+    assert step0.verdict(peak=0.0, unmeasured=0, pairs=0) == "FAIL"

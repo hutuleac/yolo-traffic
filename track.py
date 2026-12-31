@@ -9,7 +9,7 @@ import supervision as sv
 import torch
 from ultralytics import YOLO
 
-OUT_WIDTH = 1280
+OUT_MAX = 1280  # longest side of annotated.mp4
 # A decoder only resyncs at the next keyframe, so the ceiling must exceed the GOP length:
 # measured, a 200 KB corruption in the reference clip needs 65 skips before frames return.
 # 150 is ~10 s at 15 fps. Too low and one glitch silently truncates the whole run.
@@ -37,9 +37,14 @@ def track_video(video_path: Path, cfg: dict, out_dir: Path, write_video: bool = 
     zones = {n: np.array(p, np.int32) for n, p in (cfg.get("zones") or {}).items()}
 
     # ~53 MB per 2 minutes, so a full day would write ~12 GB. Optional for long recordings.
-    out_size = (OUT_WIDTH, round(h * OUT_WIDTH / w))
-    writer = (cv2.VideoWriter(str(out_dir / "annotated.mp4"), cv2.VideoWriter_fourcc(*"mp4v"),
-                              fps / stride, out_size) if write_video else None)
+    scale = min(1.0, OUT_MAX / max(w, h))
+    out_size = (round(w * scale), round(h * scale))
+    writer = None
+    if write_video:
+        path = str(out_dir / "annotated.mp4")
+        writer = cv2.VideoWriter(path, cv2.VideoWriter_fourcc(*"avc1"), fps / stride, out_size)
+        if not writer.isOpened():  # builds without H.264
+            writer = cv2.VideoWriter(path, cv2.VideoWriter_fourcc(*"mp4v"), fps / stride, out_size)
 
     rows, frame_idx, t0 = [], 0, time.time()
     total = int(cap.get(cv2.CAP_PROP_FRAME_COUNT) or 0)
