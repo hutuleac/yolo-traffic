@@ -1,6 +1,8 @@
 """Score detectors against hand-labelled centre points. Run from the repo root:
 
-    uv run python eval/eval.py yolo11s.pt yolo26s.pt
+    uv run python eval/eval.py yolo11s.pt yolo26s.pt [--no-end2end]
+
+--no-end2end runs YOLO26 through its NMS head instead of the default end-to-end one.
 
 labels.json holds one point per vehicle inside a region of interest, on 8 frames. Class "x"
 marks things to ignore (cut off, unreadable). A box matches a point it contains, one to one.
@@ -84,7 +86,9 @@ def evaluate(model, frames, **kw):
     return total
 
 
-def main(weights):
+def main(args):
+    weights = [a for a in args if a != "--no-end2end"]
+    head = {"end2end": False} if "--no-end2end" in args else {}
     import torch
     from ultralytics import YOLO
 
@@ -99,7 +103,7 @@ def main(weights):
                 for name, ag, iou in (("default", False, 0.7), ("agn 0.7", True, 0.7),
                                       ("agn 0.6", True, 0.6), ("agn 0.5", True, 0.5)):
                     t = evaluate(model, frames, imgsz=imgsz, conf=conf, agnostic_nms=ag,
-                                 iou=iou, device=dev)
+                                 iou=iou, device=dev, **head)
                     print(f"{Path(w).stem:<9} {imgsz:>5} {conf:.2f}  {name:<10} "
                           f"{t['hit']:>3}/{t['hit'] + t['miss']:<3} "
                           f"{t['scooter_hit']:>3}/{t['scooters']:<3} "
