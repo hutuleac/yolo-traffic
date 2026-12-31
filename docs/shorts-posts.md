@@ -1,5 +1,10 @@
 # Post copy — the four Shorts
 
+> **Out of date (2026-12-31). Do not post as is.** The videos and this copy predate the
+> duplicate-box fix: ids, vehicle totals and shares have changed (see `README.md`). The charts in
+> `short.py` also say "share of vehicle-seconds" but show the average share per frame, and the
+> scooter shares are probably low (`eval/results.md`). Update the figures and re-cut first.
+
 Files are in `output/shorts/` (gitignored). Cut with `uv run python short.py <1-4>`.
 Production rules: `docs/shorts.md`.
 

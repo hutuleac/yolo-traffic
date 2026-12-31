@@ -32,11 +32,23 @@ uv run python process.py <video> --no-video         # skip annotated.mp4
 uv run python verify_api.py <video>                 # dependency gate
 ```
 
+## Open decision (2026-12-31)
+
+Switch to YOLO26s (`end2end: false`, `iou: 0.5`, `conf: 0.05`) with `bytetrack_yolo26s.yaml`, or
+stay on YOLO11s. Recommended: switch, for the class mix; tracking is a tie. **Not approved yet.**
+
+Switching means: pass `end2end` through `detector_args()` (the first model call fixes which head
+loads), update `config.yaml` above `zones:`, back up `output/*/tracks.parquet`, re-track all four
+clips (~15 min, run in background), then redo README figures, `docs/media/` and the figures here.
+The alternative gain without switching: the re-tuned YOLO11s tracker in `eval/results.md`.
+
 ## Layout
 
 Flat: `process.py` (CLI + `--draw-lines`/`--track-only`), `track.py` (detect/track → parquet),
 `analyze.py` (line/queue metrics), `fleet.py` (zone-free metrics), `render.py` (annotated
-video), `short.py` (vertical cuts for Shorts), `step0.py` (gate), `test_analyze.py`. Config in `config.yaml`.
+video), `short.py` (vertical cuts for Shorts), `step0.py` (gate), `test_analyze.py`, `test_eval.py`. Config in `config.yaml`.
+`eval/`: hand labels (`labels.json`, `tracks.json`), scorers (`eval.py`, `tracks.py`), tracker
+sweep (`sweep.py`) and `results.md`. `bytetrack_yolo26s.yaml` is tuned but not in use.
 Results in `output/<video-stem>/`. Source videos live in `Input-videos/` (gitignored, ~500 MB).
 
 ## Constraints
