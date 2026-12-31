@@ -15,12 +15,13 @@ def test_score_separates_hits_duplicates_and_false_boxes():
         hit=1, miss=1, dup=1, false=1, scooter_hit=1, scooters=1)
 
 
-def test_tracker_is_told_to_merge_overlapping_boxes_across_classes():
+def test_detector_args_merge_overlapping_boxes_and_select_the_nms_head():
     """Without both settings one truck arrives as a truck box and a car box."""
     import process
     import track
     args = track.detector_args(process.load_config())
-    assert (args["agnostic_nms"], args["iou"]) == (True, 0.6)
+    # without end2end=False YOLO26 loads its end-to-end head, which ignores iou
+    assert (args["agnostic_nms"], args["iou"], args["end2end"]) == (True, 0.5, False)
 
 
 def test_track_score_counts_fragments_and_merged_vehicles():

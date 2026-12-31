@@ -8,6 +8,9 @@ import supervision as sv
 import torch
 from ultralytics import YOLO
 
+from process import load_config
+from track import detector_args
+
 video = sys.argv[1] if len(sys.argv) > 1 else sys.exit(__doc__)
 
 # 2. device selection
@@ -17,7 +20,8 @@ print(f"device: {dev}")
 # 3a. annotator names present in this supervision build
 print("annotators:", [n for n in dir(sv) if "Annotator" in n])
 
-model = YOLO("yolo11s.pt")
+cfg = load_config()
+model = YOLO(cfg["model"])
 cap = cv2.VideoCapture(video)
 print(f"source: {int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))}x{int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))} "
       f"@ {cap.get(cv2.CAP_PROP_FPS):.2f}fps, {int(cap.get(cv2.CAP_PROP_FRAME_COUNT))} frames")
@@ -28,7 +32,8 @@ for _ in range(30):
     ok, frame = cap.read()
     if not ok:
         break
-    r = model.track(frame, persist=True, classes=[1, 2, 3, 5, 7], device=dev, verbose=False)[0]
+    r = model.track(frame, persist=True, device=dev, verbose=False,
+                    **detector_args(cfg))[0]
     if r.boxes is not None and r.boxes.id is not None:
         ids_seen.update(r.boxes.id.int().tolist())
     if r.boxes is not None and len(r.boxes):

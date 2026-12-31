@@ -23,7 +23,9 @@ def device():
 
 def detector_args(cfg):
     """What the config says about detection, as keyword arguments for model.track()."""
-    return {k: cfg[k] for k in ("classes", "conf", "iou", "agnostic_nms", "imgsz")}
+    # end2end only when configured: the first model call fixes which YOLO26 head loads
+    return {k: cfg[k] for k in ("classes", "conf", "iou", "agnostic_nms", "imgsz", "end2end")
+            if k in cfg}
 
 
 def track_video(video_path: Path, cfg: dict, out_dir: Path, write_video: bool = True) -> Path:

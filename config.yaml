@@ -1,13 +1,15 @@
-model: yolo11s.pt
+model: yolo26s.pt
+end2end: false         # the NMS head. The default end-to-end head ignores `iou` and finds fewer
+                       # vehicles here (85 vs 95 of 109 on eval/). See eval/results.md.
 imgsz: 1280
-conf: 0.10             # NOT 0.25. This is the gate before ByteTrack, and its second-stage
-                       # low-score association is the whole point of the tracker: a partly
-                       # occluded scooter dips to ~0.15 for a few frames and must still reach
-                       # it. new_track_thresh (0.25) is what stops glare becoming a track.
+conf: 0.05             # This is the gate before ByteTrack, and its second-stage low-score
+                       # association is the whole point of the tracker: a partly occluded scooter
+                       # dips low for a few frames and must still reach it. new_track_thresh
+                       # (0.35) is what stops glare becoming a track.
 agnostic_nms: true     # merge overlapping boxes across classes: one vehicle, one box
-iou: 0.6               # 0.7 left 39 duplicates on the eval/ frames, 0.6 leaves 18 for 1 of 64
-                       # found scooters; 0.5 leaves 10 but loses 3. See eval/results.md.
-tracker: bytetrack_traffic.yaml
+iou: 0.5               # on the eval/ frames 0.5 and 0.6 both found 95 of 109 with yolo26s,
+                       # and 0.5 left 4 duplicate boxes against 11.
+tracker: bytetrack_yolo26s.yaml   # tuned together with the four detector settings above
 classes: [1, 2, 3, 5, 7]   # bicycle, car, motorcycle, bus, truck. NEVER 0: YOLO fires on the
                            # rider *and* the bike, so person would double-count every scooter.
 stride: 1              # NOT 3. A scooter moves ~its own length between frames at stride 3 and
