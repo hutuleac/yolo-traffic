@@ -120,7 +120,7 @@ Python · YOLO26 · ByteTrack
 ## Part 4 — `04-the-number-that-survived.mp4` (41.1 s)
 
 **Title**
-> Three clips agreed. The fourth was lying — and I could prove it
+> Three clips agreed. The fourth caught a different moment
 
 **Description**
 ```
@@ -129,9 +129,9 @@ The question was simple: how much of this road is scooters?
 Three clips answered 39%, 38%, 40% — same night, different framings, about the same number.
 The fourth said 29%.
 
-The fourth wasn't wrong data. Its camera panned off the stop line where scooters gather
-and onto flowing car traffic. Split it into 10-second segments and you watch the number
-fall from 43% to 19% as the camera moves. That's the camera, not the road.
+The fourth wasn't wrong data. It catches a queue moving off: scooters waiting at the front
+leave first. Its scooter share falls from 55% in the first 3 seconds to 19% in the last,
+with the stop line in view the whole time. That's timing, not a different road.
 
 Which is why every share here is reported per segment next to the aggregate. A single
 number with no spread hides exactly this.

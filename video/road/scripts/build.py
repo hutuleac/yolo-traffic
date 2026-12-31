@@ -201,22 +201,18 @@ def scene():
 
     # ---- station 3: the camera changes the answer
     y = 3 * H
-    pan = D["pan"]
-    text("c0", 120, y + 300, 800, 108, "POINT THE CAMERA<br>ELSEWHERE, GET<br>ANOTHER ANSWER", extra="line-height:1.02;")
+    text("c0", 120, y + 322, 800, 104, "POINT THE CAMERA<br>ELSEWHERE, GET<br>ANOTHER ANSWER", extra="line-height:1.02;")
     show("#c0", 25.00)
-    for k in range(3):
-        el(f"ph{k}", f"left:{130 + k * 260}px;top:{y + 636}px;width:230px;height:409px;border:6px solid {INK};opacity:0",
-           inner=f'<img src="assets/pan{k}.jpg" style="width:100%;height:100%" alt="">', cls="a")
+    for k, v in enumerate(D["views"]):
+        x = 130 + k * 390
+        el(f"ph{k}", f"left:{x}px;top:{y + 656}px;width:360px;height:430px;border:6px solid {INK};opacity:0;overflow:hidden",
+           inner=f'<img src="assets/still{k}.jpg" style="width:100%;height:100%;object-fit:cover;object-position:50% 60%" alt="">',
+           cls="a")
         tl.append(f"tl.fromTo('#ph{k}',{{opacity:0,x:260,rotation:6}},{{opacity:1,x:0,rotation:0,duration:.45,ease:'power3.out'}},{25.4 + k * .8:.2f});")
-    for i, v in enumerate(pan):
-        h = 90 * v / max(pan)
-        x = 130 + (i // 2) * 260 + (i % 2) * 120
-        el(f"col{i}", f"left:{x}px;top:{y + 1194 - h:.0f}px;width:110px;height:{h:.0f}px;background:{COL['scooter']}", cls="a")
-        text(f"cv{i}", x, int(y + 1194 - h - 50), 110, 48, f"{v}%", extra="text-align:center;")
-        t = 25.7 + (i // 2) * .8 + (i % 2) * .3
-        tl.append(f"tl.fromTo('#col{i}',{{scaleY:0,transformOrigin:'50% 100%'}},{{scaleY:1,duration:.35,ease:'back.out(1.5)'}},{t:.2f});")
-        show(f"#cv{i}", round(t + .15, 2), 0.2, 16)
-    text("c2", 130, y + 1210, 750, 30, "scooter share per 10 s, second clip<br>it panned off the stop line", "#B9BCC2", "Oswald")
+        text(f"cv{k}", x, y + 1096, 360, 90, f"{v}%", COL["scooter"], extra="text-align:center;")
+        show(f"#cv{k}", round(25.9 + k * .8, 2), 0.25, 30)
+    text("c2", 130, y + 1192, 750, 30, "scooter share, another clip the same night:<br>one side of a footbridge (8 s), the other (2.4 s)",
+         "#B9BCC2", "Oswald")
     show("#c2", 25.9)
 
     # ---- station 4: what one clip gives you, as highway signs
@@ -335,7 +331,7 @@ def main():
   </head>
   <body>
     <div id="root" data-composition-id="main" data-start="0" data-duration="{DUR}" data-width="1080" data-height="1920">
-      <video id="street" class="clip" src="assets/street.mp4" muted playsinline data-start="0" data-duration="{FREEZE}"
+      <video id="street" class="clip" src="assets/street_tracked.mp4" muted playsinline data-start="0" data-duration="{FREEZE}"
              data-media-start="{121 / 30 - FREEZE:.3f}" data-track-index="0" style="position:absolute;inset:0;width:1080px;height:1920px"></video>
       <div id="road" class="clip" data-composition-id="road" data-composition-src="compositions/road.html" data-start="0"
            data-duration="{DUR}" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"

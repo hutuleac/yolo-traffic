@@ -82,9 +82,10 @@ Results in `output/<video-stem>/`. Source videos live in `Input-videos/` (gitign
   fragmentation; not the pooled vehicle-seconds share, which differs by ~4 points on IMG_0655) and by-track (share of vehicles seen). They diverge by design —
   cars dwell in a jam, scooters weave through — so a gap is dwell time, not an error.
   Always read the per-segment range next to the aggregate: on IMG_0650 the motorcycle share
-  runs 43% → 19% as the camera pans off the stop line, and the aggregate means nothing.
+  runs 43% → 19% per 10 s as the queue moves off (the stop line stays in frame; an earlier
+  "camera pans off it" reading was wrong), and the aggregate means little.
   Across 0649/0655/0656 the split converges (car 50–51%, motorcycle 38–40%); 0650 is the
-  outlier at 63/29 because its camera leaves the stop line, not because its traffic differs.
+  outlier at 63/29 because most of it is filmed after the queue has moved off.
 - **`yolo26s.pt` with `end2end: false`** (switched 2026-12-31). The default end-to-end head
   ignores `iou` and finds fewer vehicles here. `detector_args()` passes `end2end` through: the
   first model call fixes which head loads.

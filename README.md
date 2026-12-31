@@ -24,8 +24,9 @@ Four handheld clips, about 6 minutes of footage.
 Figures are the **average share per frame**: what the class mix in a typical frame looks like.
 Bicycles make up the remainder (under 1%).
 
-¹ This clip pans away from the stop line, so it describes the camera more than the traffic. The
-detector matters here too: see "Read the numbers honestly".
+¹ This clip catches a queue moving off: scooters waiting at the front leave first, so their share
+falls from 55% in the first 3 s to 19% in the last. The detector matters here too: see "Read the
+numbers honestly".
 
 <p align="center">
   <img src="docs/media/shares.gif" width="400" alt="Animated bar chart of scooter share per clip: 40, 39, 38 and 29 percent">

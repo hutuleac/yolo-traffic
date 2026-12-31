@@ -14,55 +14,19 @@ from pathlib import Path
 
 import cv2
 import numpy as np
-import pandas as pd
-from ultralytics import YOLO
 
-ROOT = Path(__file__).resolve().parents[3]
+import pandas as pd
+
+import common
+from common import ROOT, anonymise, segment
+
 sys.path.insert(0, str(ROOT))
 import fleet  # noqa: E402
-
 OUT = Path(__file__).resolve().parents[1]
 CLIP, FREEZE, LEAD = "IMG_0649", 5058, 120
 NAMES = {1: "bicycle", 2: "car", 3: "scooter", 5: "bus", 7: "truck"}
 
-tracks = pd.read_parquet(ROOT / f"output/{CLIP}/tracks.parquet")
-seg = YOLO(str(ROOT / "yolo26s-seg.pt"))
-
-
-def segment(frame):
-    r = seg.predict(frame, imgsz=1920, conf=0.05, retina_masks=True, verbose=False, device="mps")[0]
-    if r.masks is None:
-        return []
-    return [(int(c), b, m > 0.5) for c, b, m in zip(r.boxes.cls.int().tolist(),
-                                                     r.boxes.xyxy.cpu().numpy(),
-                                                     r.masks.data.cpu().numpy())]
-
-
-def pixelate(img, x1, y1, x2, y2):
-    x1, y1 = max(0, int(x1)), max(0, int(y1))
-    x2, y2 = min(img.shape[1], int(x2)), min(img.shape[0], int(y2))
-    if x2 - x1 < 4 or y2 - y1 < 4:
-        return
-    roi = img[y1:y2, x1:x2]
-    small = cv2.resize(roi, (3, 3), interpolation=cv2.INTER_AREA)
-    img[y1:y2, x1:x2] = cv2.GaussianBlur(cv2.resize(small, (x2 - x1, y2 - y1)), (0, 0), 3)
-
-
-def anonymise(frame, rows, people):
-    """Blur heads and plates. `people` holds person boxes from this and neighbouring frames,
-    so a head does not reappear when one frame's detection drops out."""
-    out = frame.copy()
-    for x1, y1, x2, y2 in people:  # the head is the top of the box
-        w, h = x2 - x1, y2 - y1
-        pixelate(out, x1 + w * .18, y1 - 2, x2 - w * .18, y1 + min(h * .24, w * .7))
-    for r in rows.itertuples():
-        w, h = r.x2 - r.x1, r.y2 - r.y1
-        if r.class_id in (1, 3) and not any(r.x1 < (a + c) / 2 < r.x2 and r.y1 < d < r.y2 + 8
-                                            for a, b, c, d in people):  # rider the model missed
-            pixelate(out, r.x1 + w * .2, r.y1 - h * .3, r.x2 - w * .2, r.y1 + h * .08)
-        if r.class_id in (2, 5, 7) and w > 90:  # plate: low and central on a near vehicle
-            pixelate(out, r.x1 + w * .27, r.y1 + h * .64, r.x1 + w * .73, r.y1 + h * .97)
-    return out
+tracks = common.tracks("0649")
 
 
 def iou(a, b):
@@ -75,11 +39,7 @@ def iou(a, b):
 def main():
     (OUT / "assets/cut").mkdir(parents=True, exist_ok=True)
     cap = cv2.VideoCapture(str(ROOT / f"Input-videos/{CLIP}.MOV"))
-    enc = subprocess.Popen(
-        ["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", "1080x1920",
-         "-r", "30", "-i", "-", "-c:v", "libx264", "-crf", "17", "-g", "15", "-pix_fmt", "yuv420p",
-         "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
-         "-movflags", "+faststart", str(OUT / "assets/street.mp4")], stdin=subprocess.PIPE)
+    enc = common.writer(OUT / "assets/street.mp4")
     cap.set(cv2.CAP_PROP_POS_FRAMES, FREEZE - LEAD)
     frames, people = [], []
     for f in range(FREEZE - LEAD, FREEZE + 1):
@@ -131,30 +91,32 @@ def main():
         vehicles.append(dict(n=n, cls=NAMES[r.class_id], x=int(x1), y=int(y1), w=int(x2 - x1), h=int(y2 - y1),
                              box=[round(v) for v in box]))
 
-    # three moments of the panning clip, for the camera stop
-    pan_tracks = pd.read_parquet(ROOT / "output/IMG_0650/tracks.parquet")
-    cap = cv2.VideoCapture(str(ROOT / "Input-videos/IMG_0650.MOV"))
-    for i, f in enumerate((150, 750, 1350)):
-        cap.set(cv2.CAP_PROP_POS_FRAMES, f)
-        frame = cap.read()[1]
-        still = anonymise(frame, pan_tracks[pan_tracks.frame_idx == f],
-                          [b for c, b, _ in segment(frame) if c == 0])
-        cv2.imwrite(str(OUT / f"assets/pan{i}.jpg"), cv2.resize(still, (480, 854), interpolation=cv2.INTER_AREA))
+    # the live opening, with the tracking on it; the freeze then shows the clean frame
+    common.render("0649", FREEZE - LEAD, FREEZE + 1, lambda c: (common.BGR[c], 3, 0, False, 24),
+                  OUT / "assets/street_tracked.mp4")
+
+    # the same clip of another night spot from two sides of the footbridge, for the camera stop
+    other = common.tracks("0655")
+    views = []
+    for i, (still_at, (a, b)) in enumerate(((150, (0, 8)), (930, (29.2, 31.6)))):
+        frame = common.capture("0655", still_at).read()[1]
+        still = anonymise(frame, other[other.frame_idx == still_at],
+                          [box for c, box, _ in segment(frame) if c == 0])
+        cv2.imwrite(str(OUT / f"assets/still{i}.jpg"), cv2.resize(still, (480, 854), interpolation=cv2.INTER_AREA))
+        part = other[(other.video_time_s >= a) & (other.video_time_s < b)]
+        views.append(round(float(part.groupby("frame_idx").class_id.apply(lambda c: (c == 3).mean()).mean()) * 100))
 
     d = tracks.assign(area=(tracks.x2 - tracks.x1) * (tracks.y2 - tracks.y1))
     count = fleet.frame_shares(d).mean()
     area = d.pivot_table(index="frame_idx", columns="class_id", values="area", aggfunc="sum").fillna(0)
     area = area.div(area.sum(axis=1), axis=0).mean()
-    pan = pd.read_parquet(ROOT / "output/IMG_0650/tracks.parquet")
-    pan_seg = fleet.frame_shares(pan)
-    pan_seg = pan_seg.groupby((pan_seg.index // 10).astype(int))[3].mean()  # index is seconds
     data = dict(
         vehicles=vehicles,
         share={NAMES[k]: round(float(v) * 100, 1) for k, v in count.items()},
         area={NAMES[k]: round(float(v) * 100, 1) for k, v in area.items()},
         seconds=round(float(d.video_time_s.max())),
         boxes=len(d),
-        pan=[round(float(v) * 100) for v in pan_seg],
+        views=views,
     )
     (OUT / "data.json").write_text(json.dumps(data, indent=1))
     print(f"{len(vehicles)} vehicles, {masked} with a real silhouette")
