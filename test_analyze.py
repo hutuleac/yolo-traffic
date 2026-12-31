@@ -142,3 +142,12 @@ def test_gate_does_not_pass_when_drift_could_not_be_measured():
     assert step0.verdict(peak=50.0, unmeasured=0, pairs=20) == "FAIL"
     assert step0.verdict(peak=0.0, unmeasured=15, pairs=20) == "FAIL"
     assert step0.verdict(peak=0.0, unmeasured=0, pairs=0) == "FAIL"
+
+
+def test_no_cycle_is_reported_when_nothing_repeats():
+    """One burst, or random traffic, has no period; the old argmax still returned one."""
+    t = np.arange(0, 600)
+    burst = pd.Series(np.where(t < 60, 8, 0), index=t)
+    noise = pd.Series(np.random.default_rng(0).poisson(2, len(t)), index=t)
+    assert analyze.signal_cycle(burst) is None
+    assert analyze.signal_cycle(noise) is None

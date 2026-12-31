@@ -18,7 +18,7 @@ ultralytics (YOLO11 + ByteTrack) · supervision · opencv · pandas + pyarrow ·
 ## Commands
 
 ```bash
-uv run pytest                                       # 15 tests
+uv run pytest                                       # 16 tests
 uv run python step0.py Input-videos/*.MOV           # Step 0 gate: resolution + camera drift
 uv run python fleet.py output/<video-stem>          # zone-free: modal split + density, works on a panning clip
 uv run python render.py output/<video-stem>         # annotated.mp4 from the parquet, no re-detect
@@ -88,7 +88,7 @@ Results in `output/<video-stem>/`. Source videos live in `Input-videos/` (gitign
 - **Do not filter detections by box height to control for distance.** Tried it: scooters are
   physically smaller than cars, so a height threshold removes scooters, not far-away vehicles.
 - **Signal cycle needs two cycles of footage.** `signal_cycle()` returns `None` below
-  `2 × max_lag` seconds rather than inventing a period.
+  `2 × max_lag` seconds, or when no autocorrelation peak stands out, rather than inventing a period.
 - **`conf: 0.10`, and the tracker config is `bytetrack_traffic.yaml`.** conf is the gate
   *before* ByteTrack, so 0.25 was killing the low-score association that the tracker exists
   for — a partly occluded scooter dips to ~0.15 and vanished. Together with

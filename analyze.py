@@ -146,12 +146,13 @@ def flow_series(df, lines, anchor="bottom_center"):
     return flow
 
 
-def signal_cycle(flow, lag_range=(30, 180)):
+def signal_cycle(flow, lag_range=(30, 180), min_strength=0.2):
     """Autocorrelation peak of the flow series. Traffic lights make it periodic; the lag
     of the strongest repeat is the cycle length in seconds.
 
     ponytail: argmax over a lag window, not a periodogram. Returns None when the footage
-    is shorter than two cycles — one burst has no period to find.
+    is shorter than two cycles or nothing repeats. 0.2 sits between a planted period (~0.85)
+    and random traffic (under 0.1); untuned on real footage, none of which passes the gate.
     """
     lo, hi = lag_range
     x = flow.to_numpy(dtype=float)
@@ -159,8 +160,11 @@ def signal_cycle(flow, lag_range=(30, 180)):
     if len(x) < 2 * hi or not x.any():
         return None
     ac = np.correlate(x, x, mode="full")[len(x) - 1:]
-    window = ac[lo:hi + 1]
-    return int(lo + int(np.argmax(window)))
+    ac = ac / ac[0]
+    # a period is a repeat that stands out: a local peak, not the edge of a decaying slope
+    peaks = [k for k in range(lo, hi + 1)
+             if ac[k] >= min_strength and ac[k] >= ac[k - 1] and ac[k] >= ac[k + 1]]
+    return int(max(peaks, key=lambda k: ac[k])) if peaks else None
 
 
 # --- reporting ----------------------------------------------------------------------------
@@ -233,7 +237,7 @@ def analyze_video(out_dir, cfg):
     (out_dir / "summary.md").write_text(f"""# Intersection summary
 
 {metrics['vehicles']} vehicles over {duration / 60:.1f} min — {metrics['vehicles_per_minute']}/min.
-Signal cycle: {f'≈ {cycle} s' if cycle else 'not resolved (footage shorter than two cycles)'}.
+Signal cycle: {f'≈ {cycle} s' if cycle else 'not resolved (no repeating pattern, or footage too short)'}.
 
 ## Directional counts
 

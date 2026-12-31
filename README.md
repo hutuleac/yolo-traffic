@@ -136,6 +136,6 @@ Each non-default value has its reason written next to it.
 uv run pytest
 ```
 
-15 tests, each pinning something that was wrong or nearly wrong: a crossing past the end of a
+16 tests, each pinning something that was wrong or nearly wrong: a crossing past the end of a
 line, jitter on the stop bar, a queued vehicle that drives off, a drift gate that could not
 measure, and more.
