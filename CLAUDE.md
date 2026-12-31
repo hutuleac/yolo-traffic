@@ -18,7 +18,7 @@ ultralytics (YOLO11 + ByteTrack) · supervision · opencv · pandas + pyarrow ·
 ## Commands
 
 ```bash
-uv run pytest                                       # 18 tests
+uv run pytest                                       # 20 tests
 uv run python step0.py Input-videos/*.MOV           # Step 0 gate: resolution + camera drift
 uv run python fleet.py output/<video-stem>          # zone-free: modal split + density, works on a panning clip
 uv run python render.py output/<video-stem>         # annotated.mp4 from the parquet, no re-detect
@@ -86,6 +86,9 @@ Results in `output/<video-stem>/`. Source videos live in `Input-videos/` (gitign
   the four clips took ids from 3370 to 2659. `eval/` holds the hand labels and the sweep;
   figures elsewhere in this file that predate it (576→354, 3092→1851) are the earlier
   tracker tuning.
+- **The scooter share depends on the detector.** YOLO11s labels some visible scooters as cars;
+  YOLO26s (`end2end=False`) reads 4 points higher held out, 8 on IMG_0650. See `eval/results.md`
+  and `bytetrack_yolo26s.yaml`. Not switched.
 - **Far-field detections are missed.** At 1080 px wide, night, scooters at the stop bar get
   individual boxes while the queue further up the road registers as a handful. Every share
   here is weighted toward the near half of the frame — state it with the number.

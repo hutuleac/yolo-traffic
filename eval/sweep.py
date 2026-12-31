@@ -45,7 +45,9 @@ def build_cache(folder):
         if not todo:
             continue
         import cv2
+        import torch
         from ultralytics import YOLO
+        dev = "mps" if torch.backends.mps.is_available() else "cpu"
         model = YOLO(weights)
         for name in todo:
             video, start = SECTIONS[name]
@@ -58,7 +60,7 @@ def build_cache(folder):
                     break
                 # **extra on every call, the first one above all: it fixes which head loads
                 r = model.predict(frame, conf=0.05, iou=iou, agnostic_nms=True, imgsz=1280,
-                                  classes=[1, 2, 3, 5, 7], device="mps", verbose=False, **extra)
+                                  classes=[1, 2, 3, 5, 7], device=dev, verbose=False, **extra)
                 out[str(i)] = r[0].boxes.data.cpu().numpy()
             np.savez_compressed(folder / f"det_{tag}_{name}.npz", **out)
             print("cached", tag, name, len(out), flush=True)

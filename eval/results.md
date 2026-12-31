@@ -50,8 +50,19 @@ mean no track was ever split. No setting below merged two labelled vehicles here
 | YOLO26s `iou 0.5`, re-tuned | 80/84 | 17 | 535 | 3.60 s | 32.6% |
 | YOLO26s `iou 0.6`, re-tuned | 78/84 | 17 | 510 | 3.43 s | 31.1% |
 
-**Verdict: stay on YOLO11s.** Once both are tuned, YOLO26s does not cover more. The larger gain
-is re-tuning the tracker for YOLO11s, which has not been applied:
+**Verdict: tracking is a tie, class mix favours YOLO26s.** Once both are tuned, YOLO26s does not
+cover more. The larger tracking gain is re-tuning the tracker for YOLO11s. Nothing has been applied.
+
+Two follow-up checks:
+
+- **Extra boxes are not the price of the re-tune.** On the tracked output at four labelled frames
+  (36 vehicles): YOLO11s current found 31 with 1 extra and 1 false box, re-tuned 32 with 2 and 1.
+  YOLO26s current found 33 with none, re-tuned 34 with none.
+- **YOLO11s gets some scooters wrong.** On IMG_0650 frames where the two scooter shares differ
+  most, YOLO11s labels clearly visible scooters as cars or a bicycle, or has no box for them, and
+  YOLO26s boxes them as motorcycles. The frames were picked for disagreement in that direction,
+  so this shows the failure exists, not how often it happens. On the four labelled frames the
+  right class was given to 30 of 32 matched vehicles (YOLO11s) and 33 of 34 (YOLO26s).
 
 | Setting | In use | Re-tuned YOLO11s | Re-tuned YOLO26s (`iou 0.5`) |
 |---|---:|---:|---:|
@@ -68,9 +79,10 @@ Limits:
   values may lie beyond it. A looser `match_thresh` also raises the risk of swapping neighbours,
   which a truth set this small can miss.
 - On the tuning window with a hard pan, every setup merged two or three vehicles.
-- **The class mix depends on the detector.** On the held-out part of IMG_0650, YOLO11s reports
-  18.5% scooters and YOLO26s about 27%. Which is right has not been checked, so read the shares
-  with that margin in mind.
+- **The class mix depends on the detector.** Held out, YOLO11s reports 27.5-27.7% scooters and
+  YOLO26s 31-33%. On IMG_0650 alone it is 18.5% against about 27%.
+- Frames from the held-out clips were used earlier to choose `iou`, so they are held out for the
+  tracker settings only.
 
 Reproduce (the second command needs `yolo26s.pt`, 20 MB, which Ultralytics downloads on first use):
 

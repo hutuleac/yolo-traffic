@@ -24,7 +24,8 @@ Four handheld clips, about 6 minutes of footage.
 Figures are the **average share per frame**: what the class mix in a typical frame looks like.
 Bicycles make up the remainder (under 1%).
 
-¹ This clip pans away from the stop line, so it describes the camera more than the traffic.
+¹ This clip pans away from the stop line, so it describes the camera more than the traffic. Part
+of its low scooter share is also the detector: see "Read the numbers honestly".
 
 <p align="center">
   <img src="docs/media/shares.gif" width="400" alt="Animated bar chart of scooter share per clip: 37, 36, 35 and 21 percent">
@@ -120,6 +121,9 @@ fonts. Treat it as an example. The playbook is in [`docs/shorts.md`](docs/shorts
 - **Counts are an upper bound.** ByteTrack fragments occluded vehicles and a pan re-admits ones
   that already left. Median id life is 2–3 s here. Short re-issues alone inflate the
   count by at least 1.04–1.09x.
+- **The class mix depends on the detector.** On 90 s of held-out footage YOLO11s, used for every
+  figure here, reports 28% scooters and YOLO26s about 32%. YOLO11s labels some visible scooters
+  as cars, so the scooter shares are likely low. See [`eval/results.md`](eval/results.md).
 - **The two splits answer different questions.** On IMG_0649, scooters are 35% of a typical
   frame but 43% of the vehicles seen. Cars sitting longer in the jam can cause that gap, and so
   can scooters losing their ids more often. I have not separated the two.
@@ -139,6 +143,6 @@ Each non-default value has its reason written next to it.
 uv run pytest
 ```
 
-18 tests, each pinning something that was wrong or nearly wrong: a crossing past the end of a
+20 tests, each pinning something that was wrong or nearly wrong: a crossing past the end of a
 line, jitter on the stop bar, a queued vehicle that drives off, a drift gate that could not
 measure, and more.
