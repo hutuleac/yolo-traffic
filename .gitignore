@@ -9,3 +9,11 @@ __pycache__/
 Input-videos/
 output/
 handoffs/
+# Film projects: sources only, media is rebuilt by scripts/
+video/*/assets/
+video/*/renders/
+video/*/snapshots/
+video/*/.hyperframes/
+video/*/node_modules/
+video/*/CLAUDE.md
+video/*/AGENTS.md
