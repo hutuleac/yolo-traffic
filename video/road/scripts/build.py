@@ -14,9 +14,9 @@ SFX = Path.home() / ".claude/skills/media-use/audio/assets/sfx"
 D = json.loads((OUT / "data.json").read_text())
 COL = {"scooter": "#FFC400", "car": "#FF5C9D", "truck": "#18C37D", "bus": "#3BA7FF", "bicycle": "#F4F1E8"}
 INK = "#F4F1E8"
-DUR, FREEZE, H = 38.0, 3.82, 1920
+DUR, FREEZE, H = 40.0, 3.82, 1920
 # camera stops down the road: (time the move starts, station)
-MOVES = [(14.9, 1), (19.0, 2), (24.4, 3), (28.7, 4), (33.9, 5)]
+MOVES = [(14.9, 1), (19.0, 2), (24.4, 3), (28.7, 4), (35.9, 5)]
 
 els, tl = [], []
 
@@ -114,6 +114,7 @@ def scene():
     seen = {c: 0 for c in lanes}
     order = {"car": 0, "scooter": 1, "truck": 2, "bus": 3, "bicycle": 4}
     scooters = []
+    wrong = next(v for v in veh if v["cls"] == "truck")  # seen by eye: it is a city bus
     for k, v in enumerate(sorted(veh, key=lambda v: (order[v["cls"]], v["x"]))):
         cols, x0, top, cw, ch = lanes[v["cls"]]
         i = seen[v["cls"]]
@@ -124,6 +125,8 @@ def scene():
         el(f"v{v['n']}", f"left:{v['x']}px;top:{v['y']}px;width:{v['w']}px;height:{v['h']}px;opacity:0", cls="a v",
            inner=f'<img src="assets/cut/{v["n"]:02d}.png" style="width:100%;height:100%" alt="">')
         sel = f"#v{v['n']}"
+        if v is wrong:
+            wrong_cell = (cx, cy)
         tl.append(f"tl.set('{sel}',{{opacity:1}},8.4);")
         t = 8.75 + k * 0.022
         tl.append(f"tl.to('{sel}',{{y:-46,scale:1.12,duration:.45,ease:'power2.out'}},{t:.3f});")
@@ -133,7 +136,7 @@ def scene():
         else:
             hide(sel, 14.7, 0.3)
 
-    text("s0", 120, 312, 800, 104, "SAME FRAME, SORTED", extra=shadow)
+    text("s0", 120, 322, 800, 74, "SAME FRAME, SORTED BY THE MODEL", extra=shadow)
     show("#s0", 9.6)
     many = lambda k, word: f"{n[k]} {word}{'S' if n[k] != 1 else ''}"
     text("lc", 130, 442, 700, 58, many("car", "CAR"), COL["car"], "Oswald")
@@ -142,14 +145,20 @@ def scene():
     text("lb", 590, 1094, 300, 58, many("bus", "BUS"), COL["bus"], "Oswald")
     for i, sel in enumerate(("#lc", "#ls", "#lt", "#lb")):
         show(sel, 10.4 + i * 0.55, 0.25, 30)
-    hide("#s0,#lc,#ls,#lt,#lb,.sh", 14.7, 0.3)
+    el("ring", f"left:{wrong_cell[0] - 58:.0f}px;top:{wrong_cell[1] - 52:.0f}px;width:116px;height:104px;"
+               f"border:8px solid {COL['scooter']};border-radius:50%;opacity:0", cls="a")
+    tl.append("tl.fromTo('#ring',{opacity:0,scale:2.6},{opacity:1,scale:1,duration:.35,ease:'back.out(2)'},12.8);")
+    hide("#s0", 12.7, 0.1)
+    text("s1", 120, 322, 800, 92, 'ONE "TRUCK" IS A BUS.', COL["scooter"], extra=shadow)
+    show("#s1", 12.8)
+    hide("#s1,#ring,#lc,#ls,#lt,#lb,.sh", 14.7, 0.3)
 
     # ---- station 1: the average, with the scooters riding along
     y = H
     text("p0", 130, y + 312, 760, 72, "ONE FRAME CAN LIE. SO AVERAGE ALL OF THEM.", font="Oswald")
     text("p1", 120, y + 700, 800, 450, f"{round(share['scooter'])}%", COL["scooter"])
-    text("p2", 130, y + 1100, 750, 40, "of the vehicles in a typical frame<br>are scooters", font="Oswald")
-    text("p3", 130, y + 1196, 750, 30, f"average of {D['seconds']} s of video · one clip", "#B9BCC2", "Oswald")
+    text("p2", 130, y + 1100, 750, 40, "of the vehicles detected in a typical frame<br>are scooters", font="Oswald")
+    text("p3", 130, y + 1196, 750, 30, f"{D['seconds']} s, one clip · distant vehicles are often missed", "#B9BCC2", "Oswald")
     show("#p0", 15.5)
     tl.append("tl.fromTo('#p1',{opacity:0,scale:1.8,transformOrigin:'30% 50%'},{opacity:1,scale:1,duration:.28,ease:'power4.out'},16.4);")
     show("#p2", 16.9)
@@ -163,7 +172,7 @@ def scene():
 
     # ---- station 2: share of vehicles against share of picture
     y = 2 * H
-    text("a0", 120, y + 300, 800, 128, "BUT THEY FILL LESS<br>OF THE PICTURE", extra="line-height:1.02;")
+    text("a0", 120, y + 300, 800, 128, "BUT THEY LOOK<br>SMALLER", extra="line-height:1.02;")
 
     def bar(prefix, top, values):
         x = 0.0
@@ -177,10 +186,10 @@ def scene():
     text("a1", 130, y + 610, 750, 54, "SHARE OF VEHICLES", font="Oswald")
     bar("b1", 690, share)
     text("a2", 140, y + 715, 300, 100, f"{round(share['scooter'])}%", "#15161a")
-    text("a3", 130, y + 920, 750, 54, "SHARE OF THE PICTURE", font="Oswald")
+    text("a3", 130, y + 920, 750, 46, "SHARE OF VEHICLE AREA ON SCREEN", font="Oswald")
     bar("b2", 1000, area)
     text("a4", 140, y + 1025, 200, 100, f"{round(area['scooter'])}%", "#15161a")
-    text("a5", 130, y + 1165, 750, 36, "pink cars · green trucks · blue buses<br>box area, not road space", "#B9BCC2", "Oswald")
+    text("a5", 130, y + 1184, 750, 30, "pink cars · green trucks · blue buses<br>area of the boxes, not road space", "#B9BCC2", "Oswald")
     show("#a0", 19.60)
     show("#a1", 20.20)
     tl.append("tl.fromTo('.b1',{scaleX:0,transformOrigin:'0 50%'},{scaleX:1,duration:.55,stagger:.09,ease:'power3.out'},20.30);")
@@ -193,21 +202,22 @@ def scene():
     # ---- station 3: the camera changes the answer
     y = 3 * H
     pan = D["pan"]
-    text("c0", 120, y + 290, 800, 136, "POINT THE CAMERA<br>ELSEWHERE, GET<br>ANOTHER ANSWER", extra="line-height:1.02;")
-    text("c1", 130, y + 752, 750, 42, "scooter share per 10 s, second clip", font="Oswald")
-    top = max(pan)
-    for i, v in enumerate(pan):
-        h = 300 * v / top
-        x = 135 + i * 125
-        el(f"col{i}", f"left:{x}px;top:{y + 1190 - h:.0f}px;width:100px;height:{h:.0f}px;background:{COL['scooter']}", cls="a col")
-        text(f"cv{i}", x, int(y + 1190 - h - 80), 100, 70, f"{v}%", extra="text-align:center;")
-    text("c2", 130, y + 1205, 750, 40, "the camera panned off the stop line", "#B9BCC2", "Oswald")
+    text("c0", 120, y + 300, 800, 108, "POINT THE CAMERA<br>ELSEWHERE, GET<br>ANOTHER ANSWER", extra="line-height:1.02;")
     show("#c0", 25.00)
-    show("#c1", 25.60)
-    tl.append("tl.fromTo('.col',{scaleY:0,transformOrigin:'50% 100%'},{scaleY:1,duration:.4,stagger:.3,ease:'back.out(1.5)'},25.90);")
-    for i in range(len(pan)):
-        show(f"#cv{i}", round(26.15 + i * 0.3, 2), 0.2, 20)
-    show("#c2", 26.4)
+    for k in range(3):
+        el(f"ph{k}", f"left:{130 + k * 260}px;top:{y + 636}px;width:230px;height:409px;border:6px solid {INK};opacity:0",
+           inner=f'<img src="assets/pan{k}.jpg" style="width:100%;height:100%" alt="">', cls="a")
+        tl.append(f"tl.fromTo('#ph{k}',{{opacity:0,x:260,rotation:6}},{{opacity:1,x:0,rotation:0,duration:.45,ease:'power3.out'}},{25.4 + k * .8:.2f});")
+    for i, v in enumerate(pan):
+        h = 90 * v / max(pan)
+        x = 130 + (i // 2) * 260 + (i % 2) * 120
+        el(f"col{i}", f"left:{x}px;top:{y + 1194 - h:.0f}px;width:110px;height:{h:.0f}px;background:{COL['scooter']}", cls="a")
+        text(f"cv{i}", x, int(y + 1194 - h - 50), 110, 48, f"{v}%", extra="text-align:center;")
+        t = 25.7 + (i // 2) * .8 + (i % 2) * .3
+        tl.append(f"tl.fromTo('#col{i}',{{scaleY:0,transformOrigin:'50% 100%'}},{{scaleY:1,duration:.35,ease:'back.out(1.5)'}},{t:.2f});")
+        show(f"#cv{i}", round(t + .15, 2), 0.2, 16)
+    text("c2", 130, y + 1210, 750, 30, "scooter share per 10 s, second clip<br>it panned off the stop line", "#B9BCC2", "Oswald")
+    show("#c2", 25.9)
 
     # ---- station 4: what one clip gives you, as highway signs
     y = 4 * H
@@ -217,15 +227,18 @@ def scene():
              ("THE CHANGE", "shown every 10 seconds"),
              ("THE PROOF", "boxes drawn back on video")]
     for i, (h, body) in enumerate(signs):
-        el(f"sg{i}", f"left:130px;top:{y + 620 + i * 185}px;width:750px;height:165px;background:#0B6B45;"
-                     f"border:6px solid {INK};border-radius:18px;color:{INK};transform-origin:50% 0",
-           inner=f'<div style="position:absolute;left:28px;top:10px;font:78px/1 \'League Gothic\'">{h} &#8594;</div>'
-                 f'<div style="position:absolute;left:28px;top:96px;font:700 38px/1.2 Oswald;white-space:nowrap">{body}</div>',
+        el(f"sg{i}", f"left:130px;top:{y + 650}px;width:750px;height:400px;background:#0B6B45;opacity:0;"
+                     f"border:8px solid {INK};border-radius:28px;color:{INK}",
+           inner=f'<div style="position:absolute;left:40px;top:44px;font:150px/1 \'League Gothic\'">{h}</div>'
+                 f'<div style="position:absolute;left:40px;top:230px;font:700 46px/1.2 Oswald;white-space:nowrap">{body}</div>'
+                 f'<div style="position:absolute;right:40px;top:290px;font:90px/1 \'League Gothic\'">&#8594;</div>',
            cls="a")
-        tl.append(f"tl.fromTo('#sg{i}',{{opacity:0,rotationX:-95,transformPerspective:900}},"
-                  f"{{opacity:1,rotationX:0,duration:.6,ease:'back.out(1.6)'}},{29.5 + i * .55:.2f});")
+        t = 29.5 + i * 2.1
+        tl.append(f"tl.fromTo('#sg{i}',{{opacity:0,y:420,scale:.7}},{{opacity:1,y:0,scale:1,duration:.5,ease:'back.out(1.4)'}},{t:.2f});")
+        if i < 2:
+            tl.append(f"tl.to('#sg{i}',{{opacity:0,y:-300,scale:.8,duration:.35,ease:'power2.in'}},{t + 1.8:.2f});")
     text("g1", 130, y + 1180, 750, 40, f"{D['boxes']:,} boxes · about 9 min on a laptop · no model training", "#B9BCC2", "Oswald")
-    show("#g1", 30.9)
+    show("#g1", 31.6)
 
     # ---- station 5: end card
     y = 5 * H
@@ -234,13 +247,26 @@ def scene():
     for i in range(8):
         el(f"z{i}", f"left:{130 + i * 98}px;top:{y + 1290}px;width:56px;height:330px;background:{INK};opacity:.8", cls="a")
     text("e1", 130, y + 1185, 750, 46, "github.com/hutuleac/yolo-traffic", font="Oswald")
-    show("#e0", 34.40, 0.4, 80)
-    show("#e1", 35.30)
+    show("#e0", 36.40, 0.4, 80)
+    show("#e1", 37.30)
     hero = max(scooters, key=lambda s: s[0]["w"] * s[0]["h"])[0]
     el("hero", f"left:-200px;top:{y + 1330}px;width:{hero['w'] * 1.7:.0f}px;height:{hero['h'] * 1.7:.0f}px", cls="a",
        inner=f'<img src="assets/cut/{hero["n"]:02d}.png" style="width:100%;height:100%" alt="">')
-    tl.append("tl.fromTo('#hero',{x:0},{x:780,duration:2.6,ease:'power2.out'},34.90);")
+    tl.append("tl.fromTo('#hero',{x:0},{x:780,duration:2.6,ease:'power2.out'},36.90);")
 
+    pool = [v for v in veh if v["h"] > 75]
+    n_used = 0
+    for k, (start, end) in enumerate(((14.9, 19.9), (19.0, 25.3), (24.4, 29.6), (28.7, 36.8)), 1):
+        for lane, (top, height, speed, sign) in enumerate(((1360, 180, 250, 1), (1590, 200, 190, -1))):
+            for j in range(4):
+                v = pool[n_used % len(pool)]
+                n_used += 3
+                w = v["w"] * height / v["h"]
+                x0 = (-w - j * 430 + lane * 200) if sign > 0 else (1080 + j * 430 - lane * 100)
+                el(f"rd{k}{lane}{j}", f"left:{x0:.0f}px;top:{k * H + top}px;width:{w:.0f}px;height:{height}px", cls="a",
+                   inner=f'<img src="assets/cut/{v["n"]:02d}.png" style="width:100%;height:100%" alt="">')
+                tl.append(f"tl.fromTo('#rd{k}{lane}{j}',{{x:0}},{{x:{sign * speed * (end - start):.0f},"
+                          f"duration:{end - start:.2f},ease:'none'}},{start});")
     for t, k in MOVES:
         tl.append(f"tl.to('#world',{{y:{-k * H},duration:.9,ease:'power3.inOut'}},{t});")
 
@@ -260,7 +286,8 @@ def audio():
     sfx += [("click", 10.4 + i * 0.55, 0.3, 0.7) for i in range(4)]
     sfx += [("whoosh", t + 0.15, 0.57, 0.6) for t, _ in MOVES]
     sfx += [("impact-bass-2", 16.4, 2.4, 0.9)]
-    sfx += [("click", 29.5 + i * 0.55 + 0.3, 0.3, 0.8) for i in range(3)]
+    sfx += [("click", 29.5 + i * 2.1 + 0.25, 0.3, 0.8) for i in range(3)]
+    sfx += [("pop", 12.8, 0.6, 0.9)]
     for i, (name, t, d, vol) in enumerate(sfx):
         lead = {"pop": .11, "click": .04, "whoosh": .06, "impact-bass-1": .04, "impact-bass-2": .02}[name]
         a(f"fx{i}", f"assets/sfx/{name}.mp3", t + 0.033, {"pop": .6, "click": .31, "whoosh": .5}.get(name, d), vol, lead)

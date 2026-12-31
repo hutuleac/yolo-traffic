@@ -30,7 +30,7 @@ seg = YOLO(str(ROOT / "yolo26s-seg.pt"))
 
 
 def segment(frame):
-    r = seg.predict(frame, imgsz=1920, conf=0.08, retina_masks=True, verbose=False, device="mps")[0]
+    r = seg.predict(frame, imgsz=1920, conf=0.05, retina_masks=True, verbose=False, device="mps")[0]
     if r.masks is None:
         return []
     return [(int(c), b, m > 0.5) for c, b, m in zip(r.boxes.cls.int().tolist(),
@@ -48,16 +48,20 @@ def pixelate(img, x1, y1, x2, y2):
     img[y1:y2, x1:x2] = cv2.GaussianBlur(cv2.resize(small, (x2 - x1, y2 - y1)), (0, 0), 3)
 
 
-def anonymise(frame, rows, found):
+def anonymise(frame, rows, people):
+    """Blur heads and plates. `people` holds person boxes from this and neighbouring frames,
+    so a head does not reappear when one frame's detection drops out."""
     out = frame.copy()
-    for c, (x1, y1, x2, y2), _ in found:
-        if c == 0:  # a person: the head is the top of the box
-            w, h = x2 - x1, y2 - y1
-            pixelate(out, x1 + w * .18, y1 - 2, x2 - w * .18, y1 + min(h * .24, w * .7))
+    for x1, y1, x2, y2 in people:  # the head is the top of the box
+        w, h = x2 - x1, y2 - y1
+        pixelate(out, x1 + w * .18, y1 - 2, x2 - w * .18, y1 + min(h * .24, w * .7))
     for r in rows.itertuples():
         w, h = r.x2 - r.x1, r.y2 - r.y1
+        if r.class_id in (1, 3) and not any(r.x1 < (a + c) / 2 < r.x2 and r.y1 < d < r.y2 + 8
+                                            for a, b, c, d in people):  # rider the model missed
+            pixelate(out, r.x1 + w * .2, r.y1 - h * .3, r.x2 - w * .2, r.y1 + h * .08)
         if r.class_id in (2, 5, 7) and w > 90:  # plate: low and central on a near vehicle
-            pixelate(out, r.x1 + w * .27, r.y1 + h * .66, r.x1 + w * .73, r.y1 + h * .88)
+            pixelate(out, r.x1 + w * .27, r.y1 + h * .64, r.x1 + w * .73, r.y1 + h * .97)
     return out
 
 
@@ -77,12 +81,16 @@ def main():
          "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
          "-movflags", "+faststart", str(OUT / "assets/street.mp4")], stdin=subprocess.PIPE)
     cap.set(cv2.CAP_PROP_POS_FRAMES, FREEZE - LEAD)
+    frames, people = [], []
     for f in range(FREEZE - LEAD, FREEZE + 1):
-        frame = cap.read()[1]
-        rows = tracks[tracks.frame_idx == f]
-        found = segment(frame)
-        last = anonymise(frame, rows, found)
+        frames.append(cap.read()[1])
+        found = segment(frames[-1])  # the last one, the freeze frame, is used below
+        people.append([b for c, b, _ in found if c == 0])
+    for i, frame in enumerate(frames):
+        rows = tracks[tracks.frame_idx == FREEZE - LEAD + i]
+        last = anonymise(frame, rows, sum(people[max(0, i - 4):i + 5], []))
         enc.stdin.write(last.tobytes())
+    rows = tracks[tracks.frame_idx == FREEZE]
     enc.stdin.close()
     enc.wait()
     # the plate is decoded from the video itself, so the freeze cannot shift colour
@@ -101,7 +109,7 @@ def main():
                 cx = (px1 + px2) / 2
                 if c == 0 and r.x1 - 6 < cx < r.x2 + 6 and r.y1 < py2 < r.y2 + 8:
                     mask |= m
-        x1, y1 = int(max(0, r.x1 - 3)), int(max(0, r.y1 - (r.y2 - r.y1) * .35 if r.class_id == 3 else r.y1 - 3))
+        x1, y1 = int(max(0, r.x1 - 3)), int(max(0, r.y1 - (r.y2 - r.y1) * .8 if r.class_id == 3 else r.y1 - 3))
         x2, y2 = int(min(1080, r.x2 + 3)), int(min(1920, r.y2 + 3))
         crop = mask[y1:y2, x1:x2]
         if crop.sum() > .3 * (r.x2 - r.x1) * (r.y2 - r.y1):
@@ -122,6 +130,16 @@ def main():
         cv2.imwrite(str(OUT / f"assets/cut/{n:02d}.png"), np.dstack([last[y1:y2, x1:x2], alpha]))
         vehicles.append(dict(n=n, cls=NAMES[r.class_id], x=int(x1), y=int(y1), w=int(x2 - x1), h=int(y2 - y1),
                              box=[round(v) for v in box]))
+
+    # three moments of the panning clip, for the camera stop
+    pan_tracks = pd.read_parquet(ROOT / "output/IMG_0650/tracks.parquet")
+    cap = cv2.VideoCapture(str(ROOT / "Input-videos/IMG_0650.MOV"))
+    for i, f in enumerate((150, 750, 1350)):
+        cap.set(cv2.CAP_PROP_POS_FRAMES, f)
+        frame = cap.read()[1]
+        still = anonymise(frame, pan_tracks[pan_tracks.frame_idx == f],
+                          [b for c, b, _ in segment(frame) if c == 0])
+        cv2.imwrite(str(OUT / f"assets/pan{i}.jpg"), cv2.resize(still, (480, 854), interpolation=cv2.INTER_AREA))
 
     d = tracks.assign(area=(tracks.x2 - tracks.x1) * (tracks.y2 - tracks.y1))
     count = fleet.frame_shares(d).mean()
