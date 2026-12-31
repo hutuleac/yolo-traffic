@@ -92,7 +92,7 @@ Results in `output/<video-stem>/`. Source videos live in `Input-videos/` (gitign
   classes took the four clips from 3370 ids to 2659 (YOLO11s, `iou 0.6`); the YOLO26s switch
   with its re-tuned tracker took them to 2074. `eval/` holds the hand labels and the sweep;
   figures elsewhere in this file that predate it (576→354, 3092→1851) are from earlier setups.
-- **The scooter share depends on the detector.** Held out, YOLO11s read 4 points lower than
+- **The scooter share depends on the detector.** Held out, YOLO11s read about 5 points lower than
   YOLO26s (8 on IMG_0650), labelling some visible scooters as cars. Tracking itself was a tie,
   so do not credit the model with better tracking. See `eval/results.md`.
 - **Far-field detections are missed.** At 1080 px wide, night, scooters at the stop bar get

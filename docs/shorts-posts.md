@@ -3,7 +3,9 @@
 > **Out of date (2026-12-31). Do not post as is.** The videos and this copy predate the
 > duplicate-box fix and the switch to YOLO26s: ids, vehicle totals and shares have changed (see `README.md`). The charts in
 > `short.py` also say "share of vehicle-seconds" but show the average share per frame.
-> Update the figures and re-cut first.
+> Before re-cutting: re-render every `output/*/short_src.mp4` (the `render.py` flags are in
+> `CLAUDE.md`; they still show YOLO11s boxes and totals), and update the figures and the
+> "YOLO11" card text in `short.py`.
 
 Files are in `output/shorts/` (gitignored). Cut with `uv run python short.py <1-4>`.
 Production rules: `docs/shorts.md`.

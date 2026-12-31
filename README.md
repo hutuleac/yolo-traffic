@@ -42,8 +42,8 @@ Four things I learned building it:
 3. **A share survives what a count does not.** A lost and re-issued id inflates a count. It
    does not move a per-frame share.
 4. **One vehicle was often two boxes.** Merging overlaps across classes took the four clips
-   from 3370 ids to 2659. Switching to YOLO26s with a re-tuned tracker then took them to 2074.
-   See [`eval/results.md`](eval/results.md) for what each step cost.
+   from 3370 ids to 2659. Switching to YOLO26s with a re-tuned tracker then took them to 2074
+   (detector and tracker changes together). See [`eval/results.md`](eval/results.md) for what each step cost.
 
 ## What you get
 
@@ -120,10 +120,10 @@ fonts. Treat it as an example. The playbook is in [`docs/shorts.md`](docs/shorts
 ## Read the numbers honestly
 
 - **Counts are an upper bound.** ByteTrack fragments occluded vehicles and a pan re-admits ones
-  that already left. Median id life is 3–5 s here. Short re-issues alone inflate the
-  count by at least 1.00–1.02x.
+  that already left. Median id life is 3–5 s here. Few short re-issues are left (at least
+  1.00–1.02x), but that check sees only one kind of error and does not validate the counts.
 - **The class mix depends on the detector.** On 90 s of held-out footage YOLO26s, used for every
-  figure here, reports about 32% scooters and YOLO11s 28%. On the frames where they disagreed
+  figure here, reports about 33% scooters and YOLO11s 28%. On the frames where they disagreed
   most, YOLO11s was labelling visible scooters as cars. The labelled set is small, so treat a few
   points either way as open. See [`eval/results.md`](eval/results.md).
 - **The two splits answer different questions.** On IMG_0649, scooters are 39% of a typical
