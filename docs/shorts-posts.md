@@ -1,12 +1,5 @@
 # Post copy — the four Shorts
 
-> **Out of date (2026-12-31). Do not post as is.** The videos and this copy predate the
-> duplicate-box fix and the switch to YOLO26s: ids, vehicle totals and shares have changed (see `README.md`). The charts in
-> `short.py` also say "share of vehicle-seconds" but show the average share per frame.
-> Before re-cutting: re-render every `output/*/short_src.mp4` (the `render.py` flags are in
-> `CLAUDE.md`; they still show YOLO11s boxes and totals), and update the figures and the
-> "YOLO11" card text in `short.py`.
-
 Files are in `output/shorts/` (gitignored). Cut with `uv run python short.py <1-4>`.
 Production rules: `docs/shorts.md`.
 
@@ -28,18 +21,19 @@ Check that before posting, or delete the line.
 ```
 A Saturday project, done in between an espresso, the kids, and washing the car.
 
-Phone footage of a Bangkok intersection → YOLO11 detects every vehicle → ByteTrack
-follows each one across frames → pandas turns 180,000 rows of boxes into an answer.
+Phone footage of a Bangkok intersection → YOLO26 detects every vehicle → ByteTrack
+follows each one across frames → pandas turns 198,000 rows of boxes into an answer.
 
-The result: cars 53% of the road, scooters 36%, trucks 8%, buses 3%.
-Measured over 224 seconds and 1,851 tracked vehicles — not estimated.
+The result: in a typical frame, 50% cars, 39% scooters, 8% trucks, 3% buses.
+Measured over 224 seconds. The tracker handed out 1,201 ids, which is an upper bound on
+vehicles, so I report shares and not counts.
 
-Runs on a laptop. No cloud, no GPU rental, no dataset labelling.
+Runs on a laptop. No cloud, no GPU rental, no model training.
 
 Part 2 tomorrow: the check I ran before any of this, that nearly killed the project.
 
 Code: github.com/hutuleac/yolo-traffic
-Python · YOLO11 · ByteTrack · OpenCV · pandas
+Python · YOLO26 · ByteTrack · OpenCV · pandas
 ```
 
 **Hashtags** `#python #computervision #yolo #machinelearning #buildinpublic`
@@ -89,7 +83,7 @@ Python · OpenCV · ORB · RANSAC
 ## Part 3 — `03-half-my-vehicles-were-ghosts.mp4` (41.2 s)
 
 **Title**
-> One config line was turning every vehicle into three
+> Half the vehicles I counted did not exist
 
 **Description**
 ```
@@ -104,12 +98,15 @@ and has to still reach the tracker. I was throwing exactly those away.
 conf 0.25 → 0.10, match_thresh 0.8 → 0.9, track_buffer 30 → 90.
 3,092 IDs → 1,851. Median track life 0.53 s → 1.67 s. Same footage, same model.
 
+Later I merged duplicate boxes, moved to YOLO26s and re-tuned the tracker: 1,201 IDs,
+3.60 s. Still an upper bound, but most of those first 3,092 were never separate vehicles.
+
 Read the config of the thing you're wrapping.
 
 Part 4 tomorrow: the one number that survived all of this.
 
 Code: github.com/hutuleac/yolo-traffic
-Python · YOLO11 · ByteTrack
+Python · YOLO26 · ByteTrack
 ```
 
 **Hashtags** `#computervision #python #objecttracking #yolo #machinelearning`
@@ -129,12 +126,12 @@ Python · YOLO11 · ByteTrack
 ```
 The question was simple: how much of this road is scooters?
 
-Three clips answered 36%, 38%, 36% — different nights, different framings, same number.
-The fourth said 21%.
+Three clips answered 39%, 38%, 40% — same night, different framings, about the same number.
+The fourth said 29%.
 
 The fourth wasn't wrong data. Its camera panned off the stop line where scooters gather
 and onto flowing car traffic. Split it into 10-second segments and you watch the number
-fall from 35% to 7% as the camera moves. That's the camera, not the road.
+fall from 43% to 19% as the camera moves. That's the camera, not the road.
 
 Which is why every share here is reported per segment next to the aggregate. A single
 number with no spread hides exactly this.
@@ -142,14 +139,16 @@ number with no spread hides exactly this.
 Also why the headline metric is a SHARE and not a count: fragment one car into three
 tracks and the count triples, but the per-frame proportion doesn't move at all.
 
-That's the series. Four evenings, one intersection, a lot of respect for traffic surveys.
+The detector matters too: the old one read some scooters as cars, and said 21% here.
+
+That's the series. Four clips, one intersection, a lot of respect for traffic surveys.
 
 Code: github.com/hutuleac/yolo-traffic
-Python · YOLO11 · ByteTrack · pandas
+Python · YOLO26 · ByteTrack · pandas
 ```
 
 **Hashtags** `#datascience #computervision #python #dataanalysis #buildinpublic`
 
 **Pinned comment**
 > The full write-up, including everything that failed, is in the repo README under
-> "Reading the numbers honestly".
+> "Read the numbers honestly".
