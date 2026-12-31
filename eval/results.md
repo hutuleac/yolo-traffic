@@ -17,14 +17,15 @@ on a vehicle already found.
 | Setup | Found | Scooters found | Extra boxes | False boxes |
 |---|---:|---:|---:|---:|
 | YOLO11s, before (`iou 0.7`, per class) | 87 | 64 | 41 | 3 |
-| **YOLO11s, `iou 0.6`** (current config) | 86 | 63 | 18 | 3 |
+| **YOLO11s, `iou 0.6`** (config at the time) | 86 | 63 | 18 | 3 |
 | YOLO11s, `iou 0.5` | 84 | 61 | 10 | 3 |
 | YOLO26s, default end-to-end head | 85 | 63 | 17 | 0 |
 | YOLO26s, `end2end=False`, `iou 0.6` | 95 | 72 | 11 | 4 |
 | YOLO26s, `end2end=False`, `iou 0.5` | 95 | 72 | 4 | 4 |
 
 On these frames YOLO26s with the end-to-end head off found 9 more vehicles than the current
-config, with fewer extra boxes and one more false one. The default has not been switched.
+config, with fewer extra boxes and one more false one. The default was switched to this head at
+`iou 0.5` on 2026-12-31; "current" below means the YOLO11s setup it replaced.
 
 At `imgsz 1920`, `iou 0.6`: YOLO11s goes from 86 to 92 found (false boxes 3 to 11), YOLO26s with
 the NMS head from 95 to 97 (false boxes 4 to 7), at two to three times the time per frame.
@@ -51,7 +52,9 @@ mean no track was ever split. No setting below merged two labelled vehicles here
 | YOLO26s `iou 0.6`, re-tuned | 78/84 | 17 | 510 | 3.43 s | 31.1% |
 
 **Verdict: tracking is a tie, class mix favours YOLO26s.** Once both are tuned, YOLO26s does not
-cover more. The larger tracking gain is re-tuning the tracker for YOLO11s. Nothing has been applied.
+cover more. The larger tracking gain is re-tuning the tracker for YOLO11s. Applied since: YOLO26s
+`iou 0.5` with its re-tuned tracker, for the class mix. On the four full clips that took ids from
+2659 to 2074, a figure that mixes the detector and tracker changes.
 
 Two follow-up checks:
 
@@ -64,7 +67,7 @@ Two follow-up checks:
   so this shows the failure exists, not how often it happens. On the four labelled frames the
   right class was given to 30 of 32 matched vehicles (YOLO11s) and 33 of 34 (YOLO26s).
 
-| Setting | In use | Re-tuned YOLO11s | Re-tuned YOLO26s (`iou 0.5`) |
+| Setting | YOLO11s, before | Re-tuned YOLO11s | Re-tuned YOLO26s (`iou 0.5`), in use |
 |---|---:|---:|---:|
 | `conf` and `track_low_thresh` | 0.10 | 0.05 | 0.05 |
 | `track_high_thresh` | 0.25 | 0.15 | 0.15 |

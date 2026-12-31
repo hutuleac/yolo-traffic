@@ -11,7 +11,7 @@ Seeded by copying `track.py` / `process.py` from the café repo (`~/Projects/YOL
 
 Python 3.12 in `.venv`, managed by `uv`. Run everything as `uv run python ...`.
 
-ultralytics (YOLO11 + ByteTrack) · supervision · opencv · pandas + pyarrow · matplotlib · pytest.
+ultralytics (YOLO26s + ByteTrack) · supervision · opencv · pandas + pyarrow · matplotlib · pytest.
 `lap` is required by `model.track()` but not declared by ultralytics — it must stay in
 `requirements.txt`.
 
@@ -32,23 +32,14 @@ uv run python process.py <video> --no-video         # skip annotated.mp4
 uv run python verify_api.py <video>                 # dependency gate
 ```
 
-## Open decision (2026-12-31)
-
-Switch to YOLO26s (`end2end: false`, `iou: 0.5`, `conf: 0.05`) with `bytetrack_yolo26s.yaml`, or
-stay on YOLO11s. Recommended: switch, for the class mix; tracking is a tie. **Not approved yet.**
-
-Switching means: pass `end2end` through `detector_args()` (the first model call fixes which head
-loads), update `config.yaml` above `zones:`, back up `output/*/tracks.parquet`, re-track all four
-clips (~15 min, run in background), then redo README figures, `docs/media/` and the figures here.
-The alternative gain without switching: the re-tuned YOLO11s tracker in `eval/results.md`.
-
 ## Layout
 
 Flat: `process.py` (CLI + `--draw-lines`/`--track-only`), `track.py` (detect/track → parquet),
 `analyze.py` (line/queue metrics), `fleet.py` (zone-free metrics), `render.py` (annotated
 video), `short.py` (vertical cuts for Shorts), `step0.py` (gate), `test_analyze.py`, `test_eval.py`. Config in `config.yaml`.
 `eval/`: hand labels (`labels.json`, `tracks.json`), scorers (`eval.py`, `tracks.py`), tracker
-sweep (`sweep.py`) and `results.md`. `bytetrack_yolo26s.yaml` is tuned but not in use.
+sweep (`sweep.py`) and `results.md`. The tracker in use is `bytetrack_yolo26s.yaml`;
+`bytetrack_traffic.yaml` is the YOLO11s one, kept as the sweep baseline.
 Results in `output/<video-stem>/`. Source videos live in `Input-videos/` (gitignored, ~500 MB).
 
 ## Constraints
@@ -91,16 +82,19 @@ Results in `output/<video-stem>/`. Source videos live in `Input-videos/` (gitign
   fragmentation; not the pooled vehicle-seconds share, which differs by ~4 points on IMG_0655) and by-track (share of vehicles seen). They diverge by design —
   cars dwell in a jam, scooters weave through — so a gap is dwell time, not an error.
   Always read the per-segment range next to the aggregate: on IMG_0650 the motorcycle share
-  runs 38% → 11% as the camera pans off the stop line, and the aggregate means nothing.
-  Across 0649/0655/0656 the split converges (car 51–54%, motorcycle 35–37%); 0650 is the
-  outlier at 72/21 because its camera leaves the stop line, not because its traffic differs.
-- **`agnostic_nms: true`, `iou: 0.6`.** One vehicle often arrived as two boxes. Re-tracking
-  the four clips took ids from 3370 to 2659. `eval/` holds the hand labels and the sweep;
-  figures elsewhere in this file that predate it (576→354, 3092→1851) are the earlier
-  tracker tuning.
-- **The scooter share depends on the detector.** YOLO11s labels some visible scooters as cars;
-  YOLO26s (`end2end=False`) reads 4 points higher held out, 8 on IMG_0650. See `eval/results.md`
-  and `bytetrack_yolo26s.yaml`. Not switched.
+  runs 43% → 19% as the camera pans off the stop line, and the aggregate means nothing.
+  Across 0649/0655/0656 the split converges (car 50–51%, motorcycle 38–40%); 0650 is the
+  outlier at 63/29 because its camera leaves the stop line, not because its traffic differs.
+- **`yolo26s.pt` with `end2end: false`** (switched 2026-12-31). The default end-to-end head
+  ignores `iou` and finds fewer vehicles here. `detector_args()` passes `end2end` through: the
+  first model call fixes which head loads.
+- **`agnostic_nms: true`, `iou: 0.5`.** One vehicle often arrived as two boxes. Merging across
+  classes took the four clips from 3370 ids to 2659 (YOLO11s, `iou 0.6`); the YOLO26s switch
+  with its re-tuned tracker took them to 2074. `eval/` holds the hand labels and the sweep;
+  figures elsewhere in this file that predate it (576→354, 3092→1851) are from earlier setups.
+- **The scooter share depends on the detector.** Held out, YOLO11s read 4 points lower than
+  YOLO26s (8 on IMG_0650), labelling some visible scooters as cars. Tracking itself was a tie,
+  so do not credit the model with better tracking. See `eval/results.md`.
 - **Far-field detections are missed.** At 1080 px wide, night, scooters at the stop bar get
   individual boxes while the queue further up the road registers as a handful. Every share
   here is weighted toward the near half of the frame — state it with the number.
@@ -108,21 +102,16 @@ Results in `output/<video-stem>/`. Source videos live in `Input-videos/` (gitign
   physically smaller than cars, so a height threshold removes scooters, not far-away vehicles.
 - **Signal cycle needs two cycles of footage.** `signal_cycle()` returns `None` below
   `2 × max_lag` seconds, or when no autocorrelation peak stands out, rather than inventing a period.
-- **`conf: 0.10`, and the tracker config is `bytetrack_traffic.yaml`.** conf is the gate
-  *before* ByteTrack, so 0.25 was killing the low-score association that the tracker exists
-  for — a partly occluded scooter dips to ~0.15 and vanished. Together with
-  `match_thresh: 0.9` (an IOU *distance* cap: 0.8 rejected a scooter that barely overlaps its
-  own previous box) and `track_buffer: 90`, measured on 30 s of IMG_0656: 576 ids -> 354,
-  median id life 0.43 s -> 1.68 s. Across all four clips: 5517 ids -> 3370, inflation
-  1.33x -> ~1.11x. `match_thresh: 0.95` measures better still (318 ids, 2.18 s) and is the
-  documented next step; 0.9 is the conservative choice because a dense pack of adjacent
-  scooters is where a loose cap could swap two vehicles, and class purity (the only cheap
-  proxy) is confounded by track length — longer tracks have more frames in which to flicker.
+- **`conf: 0.05`, and the tracker config is `bytetrack_yolo26s.yaml`.** conf is the gate
+  *before* ByteTrack, so a high value kills the low-score association the tracker exists for.
+  The four detector settings and the tracker file were tuned together: change one, re-run
+  `eval/sweep.py`. `conf`, `track_high_thresh` and `match_thresh: 0.95` sit at the edge of the
+  grid, and a dense pack of adjacent scooters is where a loose cap could swap two vehicles.
 - **Counts are an upper bound; shares are not.** In a dense pack ByteTrack fragments occluded
   vehicles and a pan re-admits vehicles that already left frame — measured id lifetime on this
-  footage is 2–3 s (median on IMG_0649: 0.53 s, 1.67 s after tracker tuning, 2.17 s after
-  merging boxes) against ~10 s for a
-  cleanly held vehicle, and `fleet.py`'s `id_inflation()` still finds 1.04–1.09x more ids than
+  footage is 3–5 s (median on IMG_0649: 0.53 s, 1.67 s after tracker tuning, 2.17 s after
+  merging boxes, 3.60 s on YOLO26s) against ~10 s for a
+  cleanly held vehicle, and `fleet.py`'s `id_inflation()` still finds 1.00–1.02x more ids than
   vehicles from single-hop re-issues alone.
   `render.py` prints the id lifetime next to its cumulative tally so the overlay carries
   its own caveat. `id_inflation()` is a diagnostic and must never correct a count —

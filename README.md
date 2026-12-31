@@ -2,7 +2,7 @@
 
 **Who owns the road at a Bangkok intersection? I pointed a phone at one at night and measured it.**
 
-YOLO11 + ByteTrack detect and track every vehicle they can see, write one track table, and
+YOLO26 + ByteTrack detect and track every vehicle they can see, write one track table, and
 everything else is computed from that table: modal split, density, annotated video, vertical
 Shorts. It runs on a laptop.
 
@@ -16,19 +16,19 @@ Four handheld clips, about 6 minutes of footage.
 
 | Clip | Length | Cars | Scooters | Trucks | Buses |
 |---|---:|---:|---:|---:|---:|
-| IMG_0649 | 224 s | 54.0% | 35.1% | 7.1% | 3.5% |
-| IMG_0655 | 53 s | 51.3% | 37.0% | 6.7% | 4.4% |
-| IMG_0656 | 38 s | 53.7% | 36.1% | 9.9% | 0.3% |
-| IMG_0650 ¹ | 51 s | 72.2% | 20.9% | 2.7% | 4.1% |
+| IMG_0649 | 224 s | 50.0% | 39.3% | 7.6% | 2.8% |
+| IMG_0655 | 53 s | 50.9% | 37.8% | 6.8% | 4.0% |
+| IMG_0656 | 38 s | 50.6% | 40.4% | 8.2% | 0.7% |
+| IMG_0650 ¹ | 51 s | 63.2% | 29.4% | 4.8% | 2.4% |
 
 Figures are the **average share per frame**: what the class mix in a typical frame looks like.
 Bicycles make up the remainder (under 1%).
 
-¹ This clip pans away from the stop line, so it describes the camera more than the traffic. Part
-of its low scooter share is also the detector: see "Read the numbers honestly".
+¹ This clip pans away from the stop line, so it describes the camera more than the traffic. The
+detector matters here too: see "Read the numbers honestly".
 
 <p align="center">
-  <img src="docs/media/shares.gif" width="400" alt="Animated bar chart of scooter share per clip: 37, 36, 35 and 21 percent">
+  <img src="docs/media/shares.gif" width="400" alt="Animated bar chart of scooter share per clip: 40, 39, 38 and 29 percent">
 </p>
 
 Four things I learned building it:
@@ -37,12 +37,13 @@ Four things I learned building it:
    wander against a 10 px limit). Counting lines on this footage would have produced
    confident nonsense.
 2. **The detector threshold was starving the tracker.** `conf` filters detections *before*
-   ByteTrack sees them. Lowering it to 0.10 and tuning the tracker took IMG_0649 from 3092 ids
-   to 1851.
+   ByteTrack sees them. Lowering it from 0.25 to 0.10 and tuning the tracker took IMG_0649 from
+   3092 ids to 1851. It now runs at 0.05.
 3. **A share survives what a count does not.** A lost and re-issued id inflates a count. It
    does not move a per-frame share.
 4. **One vehicle was often two boxes.** Merging overlaps across classes took the four clips
-   from 3370 ids to 2659. See [`eval/results.md`](eval/results.md) for what it cost.
+   from 3370 ids to 2659. Switching to YOLO26s with a re-tuned tracker then took them to 2074.
+   See [`eval/results.md`](eval/results.md) for what each step cost.
 
 ## What you get
 
@@ -65,7 +66,7 @@ from camera framing:
 ```mermaid
 flowchart LR
     V[video] --> G{step0.py<br/>camera still?}
-    V --> T[track.py<br/>YOLO11 + ByteTrack]
+    V --> T[track.py<br/>YOLO26 + ByteTrack]
     T --> P[(tracks.parquet)]
     P --> F[fleet.py<br/>shares and density]
     P --> R[render.py<br/>annotated video]
@@ -119,13 +120,14 @@ fonts. Treat it as an example. The playbook is in [`docs/shorts.md`](docs/shorts
 ## Read the numbers honestly
 
 - **Counts are an upper bound.** ByteTrack fragments occluded vehicles and a pan re-admits ones
-  that already left. Median id life is 2–3 s here. Short re-issues alone inflate the
-  count by at least 1.04–1.09x.
-- **The class mix depends on the detector.** On 90 s of held-out footage YOLO11s, used for every
-  figure here, reports 28% scooters and YOLO26s about 32%. YOLO11s labels some visible scooters
-  as cars, so the scooter shares are likely low. See [`eval/results.md`](eval/results.md).
-- **The two splits answer different questions.** On IMG_0649, scooters are 35% of a typical
-  frame but 43% of the vehicles seen. Cars sitting longer in the jam can cause that gap, and so
+  that already left. Median id life is 3–5 s here. Short re-issues alone inflate the
+  count by at least 1.00–1.02x.
+- **The class mix depends on the detector.** On 90 s of held-out footage YOLO26s, used for every
+  figure here, reports about 32% scooters and YOLO11s 28%. On the frames where they disagreed
+  most, YOLO11s was labelling visible scooters as cars. The labelled set is small, so treat a few
+  points either way as open. See [`eval/results.md`](eval/results.md).
+- **The two splits answer different questions.** On IMG_0649, scooters are 39% of a typical
+  frame but 47% of the vehicles seen. Cars sitting longer in the jam can cause that gap, and so
   can scooters losing their ids more often. I have not separated the two.
 - **Far-field vehicles are under-detected.** Shares lean toward the near half of the frame.
 - **Riders are not counted as people.** Only the bike is detected, otherwise every scooter
@@ -134,7 +136,7 @@ fonts. Treat it as an example. The playbook is in [`docs/shorts.md`](docs/shorts
 
 ## Tuning
 
-`config.yaml` holds detection and metric settings, `bytetrack_traffic.yaml` the tracker.
+`config.yaml` holds detection and metric settings, `bytetrack_yolo26s.yaml` the tracker.
 Each non-default value has its reason written next to it.
 
 ## Tests
